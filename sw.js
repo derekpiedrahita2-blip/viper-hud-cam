@@ -1,4 +1,4 @@
-const CACHE_NAME = 'viper-hud-cam-v1';
+const CACHE_NAME = 'viper-hud-cam-v2';
 const APP_SHELL = [
   './',
   './index.html',

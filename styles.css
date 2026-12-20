@@ -182,7 +182,7 @@ body {
   height: 54px;
   border-radius: 50%;
   border: 1.5px solid var(--hud-dim);
-  background: rgba(0, 0, 0, 0.52);
+  background: rgba(0, 8, 2, 0.74);
   color: var(--hud);
   display: flex;
   flex-direction: column;
@@ -190,8 +190,6 @@ body {
   justify-content: center;
   gap: 2px;
   cursor: pointer;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
@@ -409,9 +407,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: calc(max(var(--safe-t), 12px) + 8px) calc(max(var(--safe-r), 12px) + 8px) calc(max(var(--safe-b), 12px) + 8px) calc(max(var(--safe-l), 12px) + 8px);
-  background: rgba(0, 0, 0, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(0, 0, 0, 0.94);
 }
 
 .capture-overlay[hidden] {
