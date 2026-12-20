@@ -1,0 +1,575 @@
+:root {
+  --bg: #000000;
+  --hud: #39ff14;
+  --hud-soft: rgba(57, 255, 20, 0.22);
+  --hud-dim: rgba(57, 255, 20, 0.52);
+  --hud-bg: rgba(0, 0, 0, 0.48);
+  --amber: #ffb000;
+  --amber-soft: rgba(255, 176, 0, 0.22);
+  --font-hud: 'Share Tech Mono', 'SF Mono', 'Roboto Mono', 'Cascadia Mono', monospace;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+
+.safe-probe {
+  position: fixed;
+  visibility: hidden;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg);
+  color: var(--hud);
+  font-family: var(--font-hud);
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* Edge-to-edge camera stream */
+.viewfinder-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  background: #000000;
+  transform-origin: center center;
+}
+
+.viewfinder-video.mirrored {
+  transform: scaleX(-1);
+}
+
+/* Transparent vector HUD canvas over the video */
+.hud-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hidden-canvas {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  left: -9999px;
+  top: -9999px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Quick shutter flash */
+.shutter-flash {
+  position: absolute;
+  inset: 0;
+  background: #e8ffe2;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.shutter-flash.firing {
+  animation: shutterFlash 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes shutterFlash {
+  0% {
+    opacity: 0.92;
+  }
+  25% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Compact status toast */
+.hud-toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(var(--safe-b), 16px) + 104px);
+  transform: translateX(-50%) translateY(6px);
+  padding: 5px 12px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hud);
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid var(--hud-dim);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 12;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.hud-toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.hud-toast.amber {
+  color: var(--amber);
+  border-color: rgba(255, 176, 0, 0.75);
+}
+
+/* Floating controls — portrait default (bottom center) */
+.controls-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px max(var(--safe-r), 28px) calc(max(var(--safe-b), 16px) + 10px) max(var(--safe-l), 28px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  z-index: 10;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+
+.controls-bar[hidden] {
+  display: none;
+}
+
+.controls-bar > button {
+  pointer-events: auto;
+}
+
+/* Small tactical buttons (Flip, Calibrate) */
+.tactical-btn {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hud-dim);
+  background: rgba(0, 0, 0, 0.52);
+  color: var(--hud);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: transform 110ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.tactical-btn:active {
+  transform: scale(0.92);
+  border-color: var(--hud);
+  background: rgba(57, 255, 20, 0.16);
+}
+
+.btn-tag {
+  font-family: var(--font-hud);
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  color: var(--hud);
+}
+
+/* Center shutter button */
+.shutter-btn {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 90ms ease;
+}
+
+.shutter-btn:active {
+  transform: scale(0.92);
+}
+
+.shutter-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2.5px solid var(--hud);
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.3), inset 0 0 10px rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.shutter-inner {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(57, 255, 20, 0.75);
+  background: rgba(57, 255, 20, 0.18);
+  transition: background-color 100ms ease, border-color 100ms ease;
+}
+
+.shutter-btn:active .shutter-inner {
+  background: rgba(57, 255, 20, 0.52);
+}
+
+.shutter-btn.locked .shutter-outer {
+  border-color: var(--amber);
+  box-shadow: 0 0 16px rgba(255, 176, 0, 0.5);
+}
+
+.shutter-btn.locked .shutter-inner {
+  border-color: var(--amber);
+  background: rgba(255, 176, 0, 0.28);
+}
+
+/* Initial ARM CAM boot overlay — pure AMOLED black */
+.arm-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-t) + 24px) calc(var(--safe-r) + 24px) calc(var(--safe-b) + 24px) calc(var(--safe-l) + 24px);
+  background: #000000;
+  transition: opacity 260ms ease;
+}
+
+.arm-overlay.disarmed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.arm-frame {
+  position: relative;
+  width: min(320px, 100%);
+  padding: 40px 26px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.corner {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-color: var(--hud);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.corner.tl {
+  top: 0;
+  left: 0;
+  border-width: 2px 0 0 2px;
+}
+
+.corner.tr {
+  top: 0;
+  right: 0;
+  border-width: 2px 2px 0 0;
+}
+
+.corner.bl {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 2px 2px;
+}
+
+.corner.br {
+  bottom: 0;
+  right: 0;
+  border-width: 0 2px 2px 0;
+}
+
+.arm-reticle {
+  margin-bottom: 4px;
+  animation: slowSpin 16s linear infinite;
+  filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.35));
+}
+
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.arm-title {
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.24em;
+  color: var(--hud);
+  text-indent: 0.24em;
+}
+
+.arm-sub {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--hud-dim);
+  margin-bottom: 12px;
+}
+
+.arm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 204px;
+  padding: 15px 28px;
+  font-family: var(--font-hud);
+  font-size: 18px;
+  letter-spacing: 0.2em;
+  color: #000000;
+  background: var(--hud);
+  border: 2px solid var(--hud);
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(57, 255, 20, 0.35);
+  transition: transform 110ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.arm-btn:active {
+  transform: scale(0.96);
+  background: #6eff52;
+}
+
+.arm-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.arm-btn-dot {
+  width: 8px;
+  height: 8px;
+  background: #000000;
+  transform: rotate(45deg);
+}
+
+.arm-status {
+  margin-top: 8px;
+  min-height: 30px;
+  font-size: 11px;
+  line-height: 1.45;
+  letter-spacing: 0.12em;
+  color: var(--hud-dim);
+  max-width: 260px;
+}
+
+.arm-status.error {
+  color: var(--amber);
+}
+
+/* Capture preview sheet */
+.capture-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(max(var(--safe-t), 12px) + 8px) calc(max(var(--safe-r), 12px) + 8px) calc(max(var(--safe-b), 12px) + 8px) calc(max(var(--safe-l), 12px) + 8px);
+  background: rgba(0, 0, 0, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.capture-overlay[hidden] {
+  display: none;
+}
+
+.capture-card {
+  width: min(560px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.capture-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+}
+
+.capture-label {
+  color: var(--hud);
+}
+
+.capture-meta {
+  color: var(--amber);
+  font-size: 11px;
+}
+
+.capture-image-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: #000000;
+}
+
+.capture-img {
+  display: block;
+  max-width: 100%;
+  max-height: min(64dvh, 520px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.capture-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+}
+
+.capture-actions:has(#shareBtn[hidden]) {
+  grid-template-columns: 1fr auto;
+}
+
+.action-btn {
+  padding: 13px 16px;
+  font-family: var(--font-hud);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  border: 1.5px solid var(--hud);
+  cursor: pointer;
+  transition: transform 100ms ease, opacity 120ms ease;
+}
+
+.action-btn:active {
+  transform: scale(0.96);
+}
+
+.action-btn[hidden] {
+  display: none;
+}
+
+.action-primary {
+  background: var(--hud);
+  color: #000000;
+}
+
+.action-amber {
+  background: rgba(255, 176, 0, 0.14);
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
+.action-ghost {
+  background: transparent;
+  color: var(--hud);
+  border-color: var(--hud-dim);
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* Landscape layout tuned for Samsung Galaxy A26 held sideways (780 × 360 CSS) */
+@media (orientation: landscape) and (max-height: 560px) {
+  .controls-bar {
+    left: auto;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 20px;
+    padding: calc(max(var(--safe-t), 12px)) calc(max(var(--safe-r), 14px) + 4px) calc(max(var(--safe-b), 12px)) 16px;
+    background: linear-gradient(to left, rgba(0, 0, 0, 0.54) 0%, rgba(0, 0, 0, 0) 100%);
+  }
+
+  .shutter-btn {
+    width: 66px;
+    height: 66px;
+  }
+
+  .shutter-inner {
+    width: 50px;
+    height: 50px;
+  }
+
+  .tactical-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .hud-toast {
+    bottom: calc(max(var(--safe-b), 10px) + 12px);
+  }
+
+  .arm-frame {
+    padding: 20px 28px;
+    gap: 8px;
+  }
+
+  .arm-reticle svg {
+    width: 68px;
+    height: 68px;
+  }
+
+  .arm-title {
+    font-size: 22px;
+  }
+
+  .arm-sub {
+    margin-bottom: 6px;
+  }
+
+  .capture-img {
+    max-height: 60dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arm-reticle {
+    animation: none;
+  }
+}
