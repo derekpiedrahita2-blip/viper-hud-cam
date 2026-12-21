@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <meta name="theme-color" content="#39ff14" />
-  <title>VIPER APEX HUD CAM</title>
-  <link rel="manifest" href='data:application/manifest+json,{"name":"VIPER APEX HUD CAM","short_name":"VIPER HUD","start_url":".","display":"standalone","background_color":"#000000","theme_color":"#39ff14"}' />
+  <meta name="theme-color" content="#148f42" />
+  <title>VIPER NEXUS HUD CAM</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"VIPER NEXUS HUD CAM","short_name":"VIPER HUD","start_url":".","display":"standalone","background_color":"#000000","theme_color":"#148f42"}' />
   <style>
     :root {
       --bg: #000;
-      --green-deep: #0b3d18;
-      --green-mid: #20c439;
-      --green: #39ff14;
-      --green-bright: #a4ff80;
-      --green-lock: #c8ff24;
-      --green-hot: #eaffdf;
-      --green-dim: rgba(57, 255, 20, 0.52);
-      --green-soft: rgba(57, 255, 20, 0.14);
-      --panel: rgba(0, 14, 5, 0.74);
+      --green-deep: #072b14;
+      --green-mid: #138a3e;
+      --green: #1db954;
+      --green-bright: #6be08e;
+      --green-lock: #8ef56b;
+      --green-hot: #c9ffd6;
+      --green-dim: rgba(29, 185, 84, 0.52);
+      --green-soft: rgba(29, 185, 84, 0.14);
+      --panel: rgba(2, 14, 7, 0.78);
       --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -55,13 +55,13 @@
     .center-tag.lock { color: var(--green-lock); border-color: var(--green-lock); }
     .center-tag.hot { color: var(--green-hot); border-color: var(--green-hot); }
 
-    .action-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .action-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
     button, label.btn {
       display: flex; align-items: center; justify-content: center;
-      min-height: 29px; padding: 3px;
+      min-height: 29px; padding: 2px;
       background: var(--panel); color: var(--green);
-      border: 1px solid var(--green-dim); font: 700 8.5px/1 var(--font);
-      letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+      border: 1px solid var(--green-dim); font: 700 8px/1 var(--font);
+      letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
     }
     button.active, label.btn.active { border-color: var(--green-bright); background: var(--green-soft); color: var(--green-bright); }
     button.lock { color: var(--green-lock); border-color: var(--green-lock); }
@@ -82,7 +82,7 @@
     .round-btn.right { justify-self: end; margin-right: 8px; }
     .shutter {
       width: 62px; height: 62px; border-radius: 50%;
-      border: 2.6px solid var(--green); background: rgba(0, 18, 5, 0.56);
+      border: 2.6px solid var(--green); background: rgba(2, 18, 8, 0.62);
       position: relative; cursor: pointer;
     }
     .shutter::after {
@@ -116,7 +116,7 @@
         </div>
         <div class="center-tag" id="armedTag">HUD ARMED</div>
         <div style="text-align:right;">
-          <div id="trkHzChip">APEX</div>
+          <div id="trkHzChip">NEXUS</div>
           <div id="lensLabelChip">REAR</div>
         </div>
       </div>
@@ -124,6 +124,7 @@
       <div class="action-row">
         <button id="liveBtn" type="button">LIVE CAM</button>
         <button id="wpnBtn" type="button">WPN: GUN</button>
+        <button id="faceBtn" type="button">FACE: OFF</button>
         <button id="lockBtn" type="button">LOCK TGT</button>
         <label class="btn" for="snapInput">SNAP HUD</label>
         <button id="saveBtn" type="button">SAVE PNG</button>
@@ -145,13 +146,14 @@
 
   <script>
     (() => {
+      // Serious, deeper military NVG/CRT green palette (zero static noise)
       const PAL = {
-        deep: '#0b3d18',
-        mid: '#20c439',
-        crt: '#39ff14',
-        bright: '#a4ff80',
-        lock: '#c8ff24',
-        hot: '#eaffdf',
+        deep: '#072b14',
+        mid: '#138a3e',
+        crt: '#1db954',
+        bright: '#6be08e',
+        lock: '#8ef56b',
+        hot: '#c9ffd6',
         idleBg: '#000',
       };
 
@@ -159,6 +161,14 @@
       const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
       const video = document.getElementById('cam');
       const snapInput = document.getElementById('snapInput');
+
+      const scanCanvas = document.createElement('canvas');
+      scanCanvas.width = 160;
+      scanCanvas.height = 120;
+      const scanCtx = scanCanvas.getContext('2d', { willReadFrequently: true });
+      const faceDetector = ('FaceDetector' in window)
+        ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 })
+        : null;
 
       const ui = {
         cam: document.getElementById('camChip'),
@@ -173,6 +183,7 @@
         lensText: document.getElementById('lensText'),
         live: document.getElementById('liveBtn'),
         wpn: document.getElementById('wpnBtn'),
+        face: document.getElementById('faceBtn'),
         lock: document.getElementById('lockBtn'),
         save: document.getElementById('saveBtn'),
         lens: document.getElementById('lensBtn'),
@@ -188,6 +199,7 @@
       let stream = null, devices = [], lensIdx = -1, lensLabel = 'REAR';
       let snapImg = null, viewMode = 'STANDBY';
       let weaponMode = 'GUN';
+      let faceAuto = false, faceBusy = false, lastFaceScan = 0;
 
       let rawAlpha = 44, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
@@ -209,8 +221,11 @@
       const target = {
         x: 0.5,
         y: 0.5,
+        goalX: 0.5,
+        goalY: 0.5,
         locked: false,
         acq: 0,
+        source: 'PIN',
       };
 
       let audioCtx = null;
@@ -222,7 +237,7 @@
           const gain = audioCtx.createGain();
           osc.type = 'square';
           osc.frequency.value = freq;
-          gain.gain.value = 0.018;
+          gain.gain.value = 0.015;
           osc.connect(gain).connect(audioCtx.destination);
           osc.start();
           osc.stop(audioCtx.currentTime + dur);
@@ -330,12 +345,15 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
-        target.x = clamp((e.clientX - rect.left) / rect.width, 0.16, 0.84);
-        target.y = clamp((e.clientY - rect.top) / rect.height, 0.24, 0.74);
+        target.goalX = clamp((e.clientX - rect.left) / rect.width, 0.16, 0.84);
+        target.goalY = clamp((e.clientY - rect.top) / rect.height, 0.24, 0.74);
+        target.x = target.goalX;
+        target.y = target.goalY;
+        target.source = 'PIN';
         target.locked = true;
         target.acq = Math.max(target.acq, 65);
         syncLockUI();
-        beep(weaponMode === 'FOX1' ? 1040 : 760, 0.05);
+        beep(weaponMode === 'FOX1' ? 980 : 720, 0.05);
       });
 
       function syncLockUI() {
@@ -349,7 +367,7 @@
         ui.armed.classList.toggle('hot', hot);
         ui.shutter.classList.toggle('lock', target.locked && !hot);
         ui.shutter.classList.toggle('hot', hot);
-        setText(ui.scan, target.locked ? 'LOCKED' : 'SCANNING');
+        setText(ui.scan, target.locked ? (target.source === 'FACE' ? 'FACE LOCK' : 'LOCKED') : 'SCANNING');
       }
 
       ui.wpn.addEventListener('click', () => {
@@ -358,10 +376,18 @@
         syncLockUI();
       });
 
+      ui.face.addEventListener('click', () => {
+        faceAuto = !faceAuto;
+        ui.face.classList.toggle('active', faceAuto);
+        setText(ui.face, faceAuto ? 'FACE: ON' : 'FACE: OFF');
+        if (!faceAuto) target.source = 'PIN';
+        syncLockUI();
+      });
+
       ui.lock.addEventListener('click', () => {
         target.locked = !target.locked;
         syncLockUI();
-        beep(target.locked ? 920 : 500, 0.05);
+        beep(target.locked ? 880 : 500, 0.05);
       });
 
       ui.shutter.addEventListener('click', () => {
@@ -405,7 +431,7 @@
         phys.roll = 0; phys.rollVel = 0;
         flight.calSpeedKts = 170;
         setText(ui.sensor, 'CAL 170KT');
-        beep(760, 0.05);
+        beep(720, 0.05);
       });
 
       snapInput.addEventListener('change', (e) => {
@@ -423,11 +449,40 @@
 
       ui.save.addEventListener('click', () => {
         const a = document.createElement('a');
-        a.download = `apex-hud-${Date.now()}.png`;
+        a.download = `nexus-hud-${Date.now()}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
         setText(ui.cam, 'SAVED PNG');
       });
+
+      async function scanFace(now) {
+        if (!faceAuto || faceBusy || viewMode !== 'LIVE' || video.readyState < 2) return;
+        if (now - lastFaceScan < 95) return;
+        lastFaceScan = now;
+        faceBusy = true;
+        try {
+          scanCtx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+          if (faceDetector) {
+            const faces = await faceDetector.detect(scanCanvas);
+            if (faces && faces.length) {
+              const box = faces[0].boundingBox;
+              let nx = (box.x + box.width * 0.5) / scanCanvas.width;
+              const ny = (box.y + box.height * 0.46) / scanCanvas.height;
+              if (lensLabel === 'FRONT') nx = 1 - nx;
+              const dx = nx - target.goalX, dy = ny - target.goalY;
+              if (Math.hypot(dx, dy) > 0.03) {
+                target.goalX = clamp(nx, 0.16, 0.84);
+                target.goalY = clamp(ny, 0.24, 0.74);
+                target.source = 'FACE';
+                target.locked = true;
+                target.acq = Math.max(target.acq, 72);
+                syncLockUI();
+              }
+            }
+          }
+        } catch (_) {}
+        faceBusy = false;
+      }
 
       function stepPhysics(dt) {
         const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.0), -180, 180);
@@ -440,6 +495,11 @@
         const hdgDelta = ((goalHdg - phys.hdg + 540) % 360) - 180;
         [phys.hdg, phys.hdgVel] = stepSpring(0, phys.hdgVel, hdgDelta, 14.5, 0.92, dt);
         phys.hdg = (phys.hdg + goalHdg - hdgDelta + 360) % 360;
+
+        // Smooth damping toward detected face or pinned coordinate without static jitter
+        const k = Math.min(1, 10 * dt);
+        target.x += (target.goalX - target.x) * k;
+        target.y += (target.goalY - target.y) * k;
 
         target.acq = target.locked
           ? Math.min(100, target.acq + 110 * dt)
@@ -455,7 +515,7 @@
       function hudText(text, x, y, color, size = 9.5, align = 'center') {
         ctx.font = `700 ${size}px monospace`;
         ctx.textAlign = align;
-        ctx.strokeStyle = 'rgba(0, 8, 2, 0.92)';
+        ctx.strokeStyle = 'rgba(0, 6, 2, 0.92)';
         ctx.lineWidth = 2.4;
         ctx.strokeText(text, x, y);
         ctx.fillStyle = color;
@@ -476,6 +536,7 @@
       function drawFrame(now) {
         const dt = Math.min((now - lastNow) / 1000, 0.033);
         lastNow = now;
+        scanFace(now);
         stepPhysics(dt);
 
         const isLiveVideo = viewMode === 'LIVE' && video.readyState >= 2 && video.videoWidth;
@@ -489,7 +550,7 @@
           } else {
             drawCover(video, video.videoWidth, video.videoHeight);
           }
-          ctx.fillStyle = 'rgba(0, 14, 4, 0.14)';
+          ctx.fillStyle = 'rgba(2, 16, 7, 0.22)';
           ctx.fillRect(0, 0, w, h);
         } else {
           ctx.fillStyle = PAL.idleBg;
@@ -505,7 +566,7 @@
 
         // 1) Curved VR/canopy frame with chamfered cockpit corners
         const bx = 8, by = 10, bw = w - 16, bh = h - 18, bow = 14;
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.8;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.7;
         ctx.beginPath();
         ctx.moveTo(bx + 22, by + bow);
         ctx.quadraticCurveTo(cx, by - bow * 0.5, bx + bw - 22, by + bow);
@@ -520,7 +581,7 @@
 
         // 2) Top HDG MAG tape + reticle ring
         const hdgY = 58, tapeW = Math.min(w * 0.68, 290);
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.4;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.35;
         ctx.beginPath(); ctx.moveTo(cx - tapeW * 0.5, hdgY); ctx.lineTo(cx + tapeW * 0.5, hdgY); ctx.stroke();
         for (let d = -40; d <= 40; d += 10) {
           const x = cx + (d / 40) * (tapeW * 0.5);
@@ -533,7 +594,7 @@
 
         // 3) Corner-bracketed left telemetry stack (MAP + ENG/WPN + G)
         const cardW = Math.min(116, w * 0.31), lx = 18;
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.25;
         drawCornerTicks(lx, 86, cardW, 46, 6);
         hudText('MAP', lx + 6, 97, PAL.mid, 7.5, 'left');
         ctx.beginPath();
@@ -561,17 +622,17 @@
         drawCornerTicks(rx, 140, cardW, 42, 6);
         hudText('ALERTS', rx + 6, 151, PAL.mid, 7.5, 'left');
         hudText(weaponMode === 'FOX1' ? 'LOCK HOT' : 'TACT OK', rx + 6, 164, PAL.crt, 7.5, 'left');
-        hudText('NAV OK', rx + 6, 176, PAL.mid, 7.5, 'left');
+        hudText(faceAuto ? 'FAC SCAN' : 'NAV OK', rx + 6, 176, PAL.mid, 7.5, 'left');
 
         // 5) Dual-visor arcs + PIT / TRN scales (airspeed & altitude capped at 100)
         const barTop = cy - 68, barH = 136;
         const spX = 22, alX = w - 38;
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(cx, cy, Math.min(w * 0.37, 144), -Math.PI * 0.78, -Math.PI * 0.22);
         ctx.stroke();
 
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.25;
         ctx.strokeRect(spX, barTop, 14, barH);
         const spFill = clamp(spdKts / 250, 0, 1) * barH;
         ctx.fillStyle = PAL.crt; ctx.fillRect(spX + 2, barTop + barH - spFill, 10, spFill);
@@ -598,7 +659,7 @@
           ctx.save();
           ctx.setLineDash(major ? [] : [5, 4]);
           ctx.strokeStyle = major ? PAL.crt : PAL.mid;
-          ctx.lineWidth = major ? 1.6 : 1.15;
+          ctx.lineWidth = major ? 1.5 : 1.1;
           ctx.beginPath();
           ctx.moveTo(-104, ry); ctx.lineTo(-34, ry);
           ctx.moveTo(34, ry); ctx.lineTo(104, ry);
@@ -616,7 +677,7 @@
 
         hudText('TRK', -58, -22, PAL.mid, 8.5);
         hudText('TGT', 58, -22, PAL.mid, 8.5);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.8;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.7;
         ctx.beginPath();
         ctx.moveTo(-126, 0); ctx.lineTo(-26, 0);
         ctx.moveTo(26, 0); ctx.lineTo(126, 0);
@@ -629,7 +690,7 @@
         ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        ctx.strokeStyle = PAL.hot; ctx.lineWidth = 2.1;
+        ctx.strokeStyle = PAL.hot; ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.arc(0, 0, 14, 0, Math.PI * 2);
         ctx.moveTo(0, 0); ctx.lineTo(0, 9);
@@ -640,7 +701,7 @@
 
         // 7) Tactical radar sweep (bottom-right) + telemetry strip
         const rdrR = 34, rdrCx = w - rdrR - 22, rdrCy = h - 186;
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.4;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.35;
         ctx.beginPath();
         ctx.arc(rdrCx, rdrCy, rdrR, 0, Math.PI * 2);
         ctx.arc(rdrCx, rdrCy, rdrR * 0.52, 0, Math.PI * 2);
@@ -648,18 +709,18 @@
         ctx.moveTo(rdrCx, rdrCy - rdrR); ctx.lineTo(rdrCx, rdrCy + rdrR);
         ctx.stroke();
         const sweepAng = (now * 0.0022) % (Math.PI * 2);
-        ctx.fillStyle = 'rgba(57, 255, 20, 0.16)';
+        ctx.fillStyle = 'rgba(29, 185, 84, 0.16)';
         ctx.beginPath(); ctx.moveTo(rdrCx, rdrCy); ctx.arc(rdrCx, rdrCy, rdrR, sweepAng - 0.45, sweepAng); ctx.closePath(); ctx.fill();
         hudText('RDR 10NM', rdrCx, rdrCy + rdrR + 12, PAL.mid, 8);
 
         const stripW = Math.min(228, w * 0.64), stripX = cx - stripW * 0.5, stripY = h - 134;
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.25;
         drawCornerTicks(stripX, stripY, stripW, 24, 5);
         hudText(`V/S ${vsRate >= 0 ? '+' : ''}${vsRate}`, stripX + stripW * 0.18, stripY + 15, PAL.bright, 8.5);
         hudText(`HDG ${String(hdg).padStart(3, '0')}`, stripX + stripW * 0.5, stripY + 15, PAL.crt, 8.5);
         hudText(`FUEL ${flight.fuel}%`, stripX + stripW * 0.83, stripY + 15, PAL.bright, 8.5);
 
-        // 8) Stationary BANDIT lock + gun lead + flashing FOX 1
+        // 8) Person/pinned BANDIT diamond + gun lead + flashing FOX 1
         const flashOn = Math.floor(now / 170) % 2 === 0;
         const diamondColor = !target.locked
           ? PAL.crt
@@ -668,7 +729,7 @@
 
         const tx = target.x * w, ty = target.y * h;
         const box = target.locked ? 40 : 30;
-        ctx.strokeStyle = diamondColor; ctx.lineWidth = target.locked ? 2.3 : 1.75;
+        ctx.strokeStyle = diamondColor; ctx.lineWidth = target.locked ? 2.2 : 1.7;
         ctx.beginPath();
         ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
         ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
@@ -682,13 +743,13 @@
 
         ctx.save();
         ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.55;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY); ctx.stroke();
         ctx.setLineDash([]);
         ctx.beginPath(); ctx.arc(leadX, leadY, 5.5, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        hudText('BANDIT', tx, ty - box - 6, diamondColor, 10);
+        hudText(target.source === 'FACE' ? 'FRIEND' : 'BANDIT', tx, ty - box - 6, diamondColor, 10);
         if (target.locked) {
           const cue = weaponMode === 'FOX1'
             ? (flashOn ? `FOX 1 · ${Math.round(target.acq)}%` : `LOCK · ${Math.round(target.acq)}%`)
@@ -701,7 +762,7 @@
           const fps = Math.round((frames * 1000) / (now - lastFps));
           frames = 0; lastFps = now;
           setText(ui.fps, `${fps} FPS`);
-          setText(ui.hz, target.locked ? 'PINNED' : 'APEX');
+          setText(ui.hz, target.locked ? 'PINNED' : 'NEXUS');
         }
       }
 
