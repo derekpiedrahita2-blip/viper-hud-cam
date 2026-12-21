@@ -147,7 +147,6 @@
 
   <script>
     (() => {
-      // Serious, refined aircraft NVG/CRT green (zero neon glare, zero strobe)
       const PAL = {
         deep: '#072b14',
         mid: '#138a3e',
@@ -206,7 +205,7 @@
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let hasGyro = false;
 
-      // Heavy, aircraft-paced inertia (critically/slightly overdamped)
+      // Controlled, low-sensitivity aircraft attitude state
       const phys = {
         pitch: 0, pitchVel: 0,
         roll: 0, rollVel: 0,
@@ -221,9 +220,9 @@
 
       const target = {
         x: 0.5,
-        y: 0.5,
+        y: 0.46,
         goalX: 0.5,
-        goalY: 0.5,
+        goalY: 0.46,
         locked: false,
         acq: 0,
         source: 'PIN',
@@ -246,14 +245,14 @@
       }
 
       function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         w = Math.max(1, innerWidth);
         h = Math.max(1, innerHeight);
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+        ctx.lineCap = 'square';
+        ctx.lineJoin = 'miter';
       }
       addEventListener('resize', resize, { passive: true });
       resize();
@@ -265,7 +264,7 @@
         const k = omega * omega;
         const c = 2 * zeta * omega;
         const accel = k * (goal - pos) - c * vel;
-        const nextVel = clamp(vel + accel * dt, -260, 260);
+        const nextVel = clamp(vel + accel * dt, -95, 95);
         return [pos + nextVel * dt, nextVel];
       }
 
@@ -292,7 +291,7 @@
       }
 
       async function openStreamWithFallback(specificId) {
-        const prefs = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } };
+        const prefs = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 120, min: 60 } };
         if (specificId) {
           return navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: specificId }, ...prefs }, audio: false });
         }
@@ -483,16 +482,18 @@
       }
 
       function stepPhysics(dt) {
-        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.1), -180, 180);
-        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 1.6), -180, 180);
+        const sensPitch = deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.5) * 0.38;
+        const sensRoll = deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 2.2) * 0.42;
+        const goalPitch = clamp(sensPitch, -75, 75);
+        const goalRoll = clamp(sensRoll, -85, 85);
         const goalHdg = (((hasGyro ? rawAlpha : 44) - zeroAlpha) % 360 + 360) % 360;
 
-        // Aircraft-paced damping: slow, weighty rotation tied to real phone angular speed
-        [phys.pitch, phys.pitchVel] = stepAircraftInertia(phys.pitch, phys.pitchVel, goalPitch, 5.4, 0.98, dt);
-        [phys.roll, phys.rollVel] = stepAircraftInertia(phys.roll, phys.rollVel, goalRoll, 4.9, 0.98, dt);
+        // Heavily damped jet-like response so small tilts stay controlled
+        [phys.pitch, phys.pitchVel] = stepAircraftInertia(phys.pitch, phys.pitchVel, goalPitch, 3.8, 1.06, dt);
+        [phys.roll, phys.rollVel] = stepAircraftInertia(phys.roll, phys.rollVel, goalRoll, 3.5, 1.08, dt);
 
         const hdgDelta = ((goalHdg - phys.hdg + 540) % 360) - 180;
-        [phys.hdg, phys.hdgVel] = stepAircraftInertia(0, phys.hdgVel, hdgDelta, 5.2, 0.97, dt);
+        [phys.hdg, phys.hdgVel] = stepAircraftInertia(0, phys.hdgVel, hdgDelta * 0.45, 3.6, 1.05, dt);
         phys.hdg = (phys.hdg + goalHdg - hdgDelta + 360) % 360;
 
         const k = Math.min(1, 5.5 * dt);
@@ -514,10 +515,32 @@
         ctx.font = `700 ${size}px monospace`;
         ctx.textAlign = align;
         ctx.strokeStyle = 'rgba(0, 6, 2, 0.92)';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.strokeText(text, x, y);
         ctx.fillStyle = color;
         ctx.fillText(text, x, y);
+      }
+
+      function drawTargetBracket(tx, ty, size, color, locked) {
+        const half = size * 0.5;
+        const arm = Math.max(8, size * 0.28);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = locked ? 2.2 : 1.7;
+        ctx.strokeRect(tx - half, ty - half, size, size);
+
+        // Outer fighter corner brackets (matching reference lock box)
+        const pad = 5;
+        ctx.beginPath();
+        ctx.moveTo(tx - half - pad, ty - half + arm); ctx.lineTo(tx - half - pad, ty - half - pad); ctx.lineTo(tx - half + arm, ty - half - pad);
+        ctx.moveTo(tx + half - arm, ty - half - pad); ctx.lineTo(tx + half + pad, ty - half - pad); ctx.lineTo(tx + half + pad, ty - half + arm);
+        ctx.moveTo(tx - half - pad, ty + half - arm); ctx.lineTo(tx - half - pad, ty + half + pad); ctx.lineTo(tx - half + arm, ty + half + pad);
+        ctx.moveTo(tx + half - arm, ty + half + pad); ctx.lineTo(tx + half + pad, ty + half + pad); ctx.lineTo(tx + half + pad, ty + half - arm);
+        ctx.stroke();
+
+        // Center pipper ring
+        ctx.beginPath();
+        ctx.arc(tx, ty, locked ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.stroke();
       }
 
       let frames = 0, lastFps = performance.now(), lastNow = performance.now();
@@ -550,7 +573,7 @@
         const hdg = Math.round(phys.hdg);
         const spdKts = clamp(Math.round(flight.calSpeedKts + phys.pitch * 1.4), 0, 999);
         const altVal = clamp(Math.round(flight.calAlt - phys.pitch * 1.1), 0, flight.altMax);
-        const gLoad = clamp(1 + Math.abs(phys.pitchVel) * 0.018 + Math.abs(phys.rollVel) * 0.008, 0.5, 9.0).toFixed(1);
+        const gLoad = clamp(1 + Math.abs(phys.pitchVel) * 0.015 + Math.abs(phys.rollVel) * 0.008, 0.5, 9.0).toFixed(1);
         setText(ui.g, `G ${gLoad}`);
 
         // Corner brackets matching reference
@@ -621,7 +644,7 @@
         ctx.stroke();
         ctx.restore();
 
-        // Left PIT ladder (airspeed-linked) + right TRN ladder (altitude-linked, max 100)
+        // Left PIT ladder + right TRN ladder
         const scaleTop = cy - 92, scaleBot = cy + 92, scaleH = scaleBot - scaleTop;
         const pitX = 24, trnX = w - 24;
         hudText('PIT', pitX, scaleTop - 16, PAL.mid, 9);
@@ -651,14 +674,14 @@
         hudText(`${spdKts}`, pitX + 6, cy + 4, PAL.bright, 9.5);
         hudText(`${altVal}`, trnX - 6, cy + 4, PAL.bright, 9.5);
 
-        // Rotating dashed/hooked pitch ladder (-180..180) + FPV inside reticle
-        const pitchPx = phys.pitch * 3.2;
+        // Rotating dashed/hooked pitch ladder + FPV inside reticle
+        const pitchPx = phys.pitch * 3.0;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((phys.roll * Math.PI) / 180);
 
         const baseRung = Math.round(phys.pitch / 5) * 5;
-        for (let offset = -130; offset <= 130; offset += 5) {
+        for (let offset = -90; offset <= 90; offset += 5) {
           const rung = baseRung + offset;
           if (rung === 0) continue;
           const ry = pitchPx - rung * 4.8;
@@ -681,7 +704,6 @@
           hudText(String(rung), 94, ry + 3.5, PAL.bright, 8.5, 'left');
         }
 
-        // Reticle crosshairs + FPV flight-path vector inside
         ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(-54, 0); ctx.lineTo(-22, 0);
@@ -701,38 +723,33 @@
         ctx.stroke();
         ctx.restore();
 
-        // Steady BANDIT / FRIEND diamond + gun lead (no strobing/flashing)
-        const diamondColor = target.locked ? PAL.lock : PAL.crt;
-        const leadColor = PAL.bright;
-
+        // Crisp bracketed target lock matching fighter HUD references
+        const lockColor = target.locked ? PAL.lock : PAL.crt;
         const tx = target.x * w, ty = target.y * h;
-        const box = target.locked ? 40 : 30;
-        ctx.strokeStyle = diamondColor; ctx.lineWidth = target.locked ? 2.1 : 1.6;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
-        ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
-        ctx.closePath(); ctx.stroke();
+        const boxSize = target.locked ? 54 : 44;
+        drawTargetBracket(tx, ty, boxSize, lockColor, target.locked);
 
         const dirX = cx - tx, dirY = cy - ty;
         const dist = Math.hypot(dirX, dirY) || 1;
-        const leadLen = Math.min(50, dist * 0.35);
+        const leadLen = Math.min(48, dist * 0.32);
         const leadX = clamp(tx + (dirX / dist) * leadLen, 24, w - 24);
         const leadY = clamp(ty + (dirY / dist) * leadLen, 76, h - 160);
 
         ctx.save();
         ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.45;
+        ctx.strokeStyle = PAL.bright; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(leadX, leadY, 5.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(leadX, leadY, 5, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        hudText(target.source === 'FACE' ? 'FRIEND' : 'BANDIT', tx, ty - box - 6, diamondColor, 9.5);
+        const label = target.source === 'FACE' ? 'FRIEND' : 'BANDIT';
+        hudText(label, tx, ty - boxSize * 0.5 - 12, lockColor, 10);
         if (target.locked) {
           const cue = weaponMode === 'FOX1'
             ? `FOX 1 · ${Math.round(target.acq)}%`
-            : `GUN LEAD · ${Math.round(target.acq)}%`;
-          hudText(cue, tx, ty + box + 15, diamondColor, 9.5);
+            : `GUN · ${Math.round(target.acq)}%`;
+          hudText(cue, tx, ty + boxSize * 0.5 + 20, lockColor, 9.5);
         }
 
         frames++;
