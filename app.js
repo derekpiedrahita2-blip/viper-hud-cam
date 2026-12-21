@@ -203,7 +203,10 @@
       video.srcObject = stream;
       video.setAttribute('playsinline', '');
       video.muted = true;
-      await video.play();
+      await Promise.race([
+        video.play().catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
     }
 
     if (camTag) {
@@ -350,7 +353,12 @@
     unlockAudio();
 
     try {
-      await startCamera(state.facingMode);
+      await Promise.race([
+        startCamera(state.facingMode),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('CAMERA_TIMEOUT')), 8000)
+        ),
+      ]);
       await enableGyro();
       resize();
 
