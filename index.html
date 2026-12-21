@@ -7,12 +7,15 @@
   <style>
     :root {
       --bg: #000;
+      --green-deep: #155e24;
+      --green-mid: #23c43a;
       --green: #39ff14;
-      --green-dim: rgba(57, 255, 20, 0.56);
+      --green-bright: #9eff6e;
+      --green-lock: #c8ff24;
+      --green-hot: #e8ffe0;
+      --green-dim: rgba(57, 255, 20, 0.52);
       --green-soft: rgba(57, 255, 20, 0.16);
-      --amber: #ffb000;
-      --red: #ff2a2a;
-      --panel: rgba(0, 0, 0, 0.78);
+      --panel: rgba(3, 14, 6, 0.82);
       --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -30,10 +33,10 @@
       padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     }
     .top-strip { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .chip-col { display: flex; flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: 0.05em; }
+    .chip-col { display: flex; flex-direction: column; gap: 4px; font-size: 11px; letter-spacing: 0.05em; }
     .chip { background: var(--panel); border: 1px solid var(--green-dim); padding: 5px 8px; white-space: nowrap; }
-    .chip.lock { color: var(--amber); border-color: var(--amber); }
-    .chip.hot { color: var(--red); border-color: var(--red); }
+    .chip.lock { color: var(--green-lock); border-color: var(--green-lock); }
+    .chip.hot { color: var(--green-hot); border-color: var(--green-hot); }
 
     .bottom-dock { display: flex; flex-direction: column; gap: 7px; pointer-events: auto; }
     .telemetry-row {
@@ -41,8 +44,8 @@
       font-size: 11px; letter-spacing: 0.05em; pointer-events: none;
     }
     .center-tag { border: 1.5px solid var(--green); background: var(--panel); padding: 5px 14px; font-weight: 700; font-size: 12px; }
-    .center-tag.lock { color: var(--amber); border-color: var(--amber); }
-    .center-tag.hot { color: var(--red); border-color: var(--red); }
+    .center-tag.lock { color: var(--green-lock); border-color: var(--green-lock); }
+    .center-tag.hot { color: var(--green-hot); border-color: var(--green-hot); }
 
     .action-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .deck-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
@@ -53,21 +56,21 @@
       border: 1px solid var(--green-dim); font: 700 10px/1 var(--font);
       letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
     }
-    button.active, label.btn.active { border-color: var(--green); background: var(--green-soft); }
-    button.lock { color: var(--amber); border-color: var(--amber); }
-    button.hot { color: var(--red); border-color: var(--red); }
+    button.active, label.btn.active { border-color: var(--green-bright); background: var(--green-soft); color: var(--green-bright); }
+    button.lock { color: var(--green-lock); border-color: var(--green-lock); }
+    button.hot { color: var(--green-hot); border-color: var(--green-hot); }
     .shutter {
       width: 68px; height: 68px; border-radius: 50%;
-      border: 3px solid var(--green); background: rgba(0, 0, 0, 0.62); position: relative;
+      border: 3px solid var(--green); background: rgba(2, 12, 4, 0.65); position: relative;
     }
     .shutter::after {
       content: ""; position: absolute; inset: 8px; border-radius: 50%;
-      border: 1.5px solid var(--green);
+      border: 1.5px solid var(--green-mid);
     }
-    .shutter.lock { border-color: var(--amber); }
-    .shutter.lock::after { border-color: var(--amber); }
-    .shutter.hot { border-color: var(--red); }
-    .shutter.hot::after { border-color: var(--red); }
+    .shutter.lock { border-color: var(--green-lock); }
+    .shutter.lock::after { border-color: var(--green-lock); }
+    .shutter.hot { border-color: var(--green-hot); }
+    .shutter.hot::after { border-color: var(--green-hot); }
     .side-btn { min-height: 48px; font-size: 11px; }
   </style>
 </head>
@@ -80,7 +83,7 @@
     <div class="top-strip">
       <div class="chip-col">
         <div class="chip" id="camChip">CAM: STANDBY</div>
-        <div class="chip" id="sensorChip">GYRO: DAMPED</div>
+        <div class="chip" id="sensorChip">TRK: PATCH LO</div>
       </div>
       <div class="chip-col" style="align-items:flex-end;">
         <div class="chip" id="fpsChip">60 FPS</div>
@@ -94,10 +97,10 @@
           <div id="aaChip">WPN: GUN</div>
           <div id="scanChip">TAP TGT</div>
         </div>
-        <div class="center-tag" id="armedTag">HUD ARMED</div>
+        <div class="center-tag" id="armedTag">PFD ARMED</div>
         <div style="text-align:right;">
           <div id="bndChip">BND: 1</div>
-          <div id="trkHzChip">12Hz · 60 FPS</div>
+          <div id="trkHzChip">8Hz · 60 FPS</div>
         </div>
       </div>
 
@@ -124,6 +127,19 @@
           .then(regs => regs.forEach(r => r.unregister()))
           .catch(() => {});
       }
+
+      const PAL = {
+        deep: '#155e24',
+        mid: '#23c43a',
+        crt: '#39ff14',
+        bright: '#9eff6e',
+        lock: '#c8ff24',
+        hot: '#e8ffe0',
+        skyLive: 'rgba(24, 96, 42, 0.32)',
+        skyIdle: '#134d22',
+        gndLive: 'rgba(7, 26, 12, 0.42)',
+        gndIdle: '#071b0c',
+      };
 
       const canvas = document.getElementById('hud');
       const ctx = canvas.getContext('2d', { alpha: false });
@@ -153,23 +169,40 @@
       let snapImg = null, viewMode = 'STANDBY';
       let weaponMode = 'GUN'; // 'GUN' | 'FOX1'
 
-      let rawAlpha = 45, rawBeta = 0, rawGamma = 0;
+      let rawAlpha = 299, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
-      let smoothPitch = 0, smoothRoll = 0, smoothHdg = 45;
+      let smoothPitch = 0, smoothRoll = 0, smoothHdg = 299;
       let hasGyro = false;
 
       const target = {
-        x: 0.5, y: 0.48,
+        x: 0.5, y: 0.49,
         vx: 0, vy: 0,
-        goalX: 0.5, goalY: 0.48,
+        goalX: 0.5, goalY: 0.49,
         locked: false,
         acq: 0,
         manualPin: false,
-        rangeNm: 6.4,
-        altK: 24,
+        altK: 30,
+        spdKt: 159,
         lastDetect: 0,
         lastTick: 0,
       };
+
+      // Low-quality local motion patch tracker (slowly follows movement after tap)
+      const patchCanvas = document.createElement('canvas');
+      patchCanvas.width = 48; patchCanvas.height = 48;
+      const pctx = patchCanvas.getContext('2d', { willReadFrequently: true });
+      let prevPatch = null;
+      let patchBox = { nx: 0.5, ny: 0.49, active: false };
+
+      function armPatchAt(nx, ny) {
+        patchBox = { nx, ny, active: true };
+        prevPatch = null;
+      }
+
+      function clearPatch() {
+        patchBox.active = false;
+        prevPatch = null;
+      }
 
       const detectCanvas = document.createElement('canvas');
       detectCanvas.width = 160; detectCanvas.height = 120;
@@ -300,11 +333,12 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
-        target.goalX = clamp((e.clientX - rect.left) / rect.width, 0.1, 0.9);
-        target.goalY = clamp((e.clientY - rect.top) / rect.height, 0.14, 0.82);
+        target.goalX = clamp((e.clientX - rect.left) / rect.width, 0.14, 0.86);
+        target.goalY = clamp((e.clientY - rect.top) / rect.height, 0.2, 0.78);
         target.manualPin = true;
         target.locked = true;
         target.acq = Math.max(target.acq, 50);
+        armPatchAt(target.goalX, target.goalY);
         syncLockUI();
         beep(weaponMode === 'FOX1' ? 1040 : 760, 0.07);
       });
@@ -314,7 +348,7 @@
         ui.lock.classList.toggle('lock', target.locked && !hot);
         ui.lock.classList.toggle('hot', hot);
         ui.lock.textContent = !target.locked ? 'LOCK TGT' : (weaponMode === 'FOX1' ? 'FOX 1 LOCK' : 'GUN LOCK');
-        ui.armed.textContent = !target.locked ? 'HUD ARMED' : (weaponMode === 'FOX1' ? 'FOX 1 · SHOOT' : 'GUN · PIPPER');
+        ui.armed.textContent = !target.locked ? 'PFD ARMED' : (weaponMode === 'FOX1' ? 'FOX 1 · SHOOT' : 'GUN · PIPPER');
         ui.armed.classList.toggle('lock', target.locked && !hot);
         ui.armed.classList.toggle('hot', hot);
         ui.shutter.classList.toggle('lock', target.locked && !hot);
@@ -330,7 +364,12 @@
 
       ui.lock.addEventListener('click', () => {
         target.locked = !target.locked;
-        if (!target.locked) target.manualPin = false;
+        if (!target.locked) {
+          target.manualPin = false;
+          clearPatch();
+        } else {
+          armPatchAt(target.x, target.y);
+        }
         syncLockUI();
         beep(target.locked ? 920 : 500, 0.07);
       });
@@ -338,13 +377,19 @@
       ui.shutter.addEventListener('click', () => {
         if (viewMode !== 'LIVE') return snapInput.click();
         target.locked = !target.locked;
-        if (!target.locked) target.manualPin = false;
+        if (!target.locked) {
+          target.manualPin = false;
+          clearPatch();
+        } else {
+          armPatchAt(target.x, target.y);
+        }
         syncLockUI();
       });
 
       ui.live.addEventListener('click', () => {
         if (viewMode === 'LIVE') {
           stopStream();
+          clearPatch();
           viewMode = snapImg ? 'SNAP' : 'STANDBY';
           ui.mode.textContent = viewMode;
           ui.cam.textContent = 'CAM: STOPPED';
@@ -374,6 +419,7 @@
           try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
         }
         zeroAlpha = rawAlpha; zeroBeta = rawBeta; zeroGamma = rawGamma;
+        prevPatch = null;
         ui.sensor.textContent = 'GYRO: ZEROED';
         beep(720, 0.05);
       });
@@ -393,14 +439,14 @@
 
       ui.save.addEventListener('click', () => {
         const a = document.createElement('a');
-        a.download = `viper-hud-${Date.now()}.png`;
+        a.download = `viper-pfd-green-${Date.now()}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
         ui.cam.textContent = 'SAVED PNG';
       });
 
       async function stepVision(now) {
-        if (target.manualPin || viewMode !== 'LIVE' || video.readyState < 2 || now - target.lastDetect < 120) return;
+        if (target.manualPin || viewMode !== 'LIVE' || video.readyState < 2 || now - target.lastDetect < 140) return;
         target.lastDetect = now;
         if (!faceDetector) return;
         try {
@@ -411,26 +457,75 @@
             let nx = (b.x + b.width * 0.5) / detectCanvas.width;
             const ny = (b.y + b.height * 0.5) / detectCanvas.height;
             if (/front|user|face/i.test(lensLabel)) nx = 1 - nx;
-            target.goalX = clamp(nx, 0.1, 0.9);
-            target.goalY = clamp(ny, 0.14, 0.82);
+            target.goalX = clamp(nx, 0.14, 0.86);
+            target.goalY = clamp(ny, 0.2, 0.78);
           }
         } catch (_) {}
       }
 
+      function stepMotionPatch(now) {
+        if (!patchBox.active || viewMode !== 'LIVE' || video.readyState < 2 || !video.videoWidth) return;
+        if (now - target.lastDetect < 135) return;
+        target.lastDetect = now;
+
+        const span = 0.24;
+        const sx = clamp((patchBox.nx - span * 0.5) * video.videoWidth, 0, video.videoWidth - 1);
+        const sy = clamp((patchBox.ny - span * 0.5) * video.videoHeight, 0, video.videoHeight - 1);
+        const sw = Math.max(16, Math.min(video.videoWidth - sx, span * video.videoWidth));
+        const sh = Math.max(16, Math.min(video.videoHeight - sy, span * video.videoHeight));
+
+        pctx.drawImage(video, sx, sy, sw, sh, 0, 0, patchCanvas.width, patchCanvas.height);
+        const frame = pctx.getImageData(0, 0, patchCanvas.width, patchCanvas.height).data;
+
+        if (!prevPatch) {
+          prevPatch = new Uint8ClampedArray(frame);
+          return;
+        }
+
+        let sumX = 0, sumY = 0, weight = 0;
+        for (let y = 0; y < patchCanvas.height; y++) {
+          for (let x = 0; x < patchCanvas.width; x++) {
+            const i = (y * patchCanvas.width + x) * 4;
+            const diff =
+              Math.abs(frame[i] - prevPatch[i]) +
+              Math.abs(frame[i + 1] - prevPatch[i + 1]) +
+              Math.abs(frame[i + 2] - prevPatch[i + 2]);
+            if (diff > 56) {
+              sumX += x * diff;
+              sumY += y * diff;
+              weight += diff;
+            }
+          }
+        }
+        prevPatch.set(frame);
+
+        if (weight > 20000) {
+          let localNx = (sumX / weight) / patchCanvas.width;
+          const localNy = (sumY / weight) / patchCanvas.height;
+          if (/front|user|face/i.test(lensLabel)) localNx = 1 - localNx;
+          const stepX = (localNx - 0.5) * span * 0.45;
+          const stepY = (localNy - 0.5) * span * 0.45;
+          patchBox.nx = clamp(patchBox.nx + stepX, 0.14, 0.86);
+          patchBox.ny = clamp(patchBox.ny + stepY, 0.2, 0.78);
+          target.goalX = patchBox.nx;
+          target.goalY = patchBox.ny;
+        }
+      }
+
       function stepTracking(now) {
-        if (now - target.lastTick < 83) return;
-        const dt = Math.min((now - target.lastTick) / 1000, 0.15);
+        if (now - target.lastTick < 110) return;
+        const dt = Math.min((now - target.lastTick) / 1000, 0.18);
         target.lastTick = now;
 
         const prevX = target.x, prevY = target.y;
-        const follow = target.locked ? 0.24 : 0.14;
+        const follow = target.locked ? 0.11 : 0.08;
         target.x += (target.goalX - target.x) * follow;
         target.y += (target.goalY - target.y) * follow;
         target.vx = (target.x - prevX) / Math.max(dt, 0.016);
         target.vy = (target.y - prevY) / Math.max(dt, 0.016);
 
         target.acq = target.locked
-          ? Math.min(100, target.acq + 12)
+          ? Math.min(100, target.acq + 9)
           : Math.max(0, target.acq - 5);
       }
 
@@ -440,23 +535,38 @@
         ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
       }
 
+      function roundRectPath(x, y, rw, rh, rad) {
+        const rr = Math.min(rad, rw * 0.5, rh * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + rw - rr, y);
+        ctx.quadraticCurveTo(x + rw, y, x + rw, y + rr);
+        ctx.lineTo(x + rw, y + rh - rr);
+        ctx.quadraticCurveTo(x + rw, y + rh, x + rw - rr, y + rh);
+        ctx.lineTo(x + rr, y + rh);
+        ctx.quadraticCurveTo(x, y + rh, x, y + rh - rr);
+        ctx.lineTo(x, y + rr);
+        ctx.quadraticCurveTo(x, y, x + rr, y);
+        ctx.closePath();
+      }
+
       function drawHudText(text, x, y, color, size = 12, align = 'center') {
         ctx.save();
         ctx.font = `700 ${size}px monospace`;
         ctx.textAlign = align;
         ctx.lineWidth = 3.5;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+        ctx.strokeStyle = 'rgba(0, 12, 4, 0.94)';
         ctx.strokeText(text, x, y);
         ctx.fillStyle = color;
         ctx.fillText(text, x, y);
         ctx.restore();
       }
 
-      function strokeSolid(drawFn, color, width = 2.6, halo = 5.5) {
+      function strokeSolid(drawFn, color, width = 2.4, halo = 5) {
         ctx.save();
         ctx.beginPath();
         drawFn();
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeStyle = 'rgba(0, 10, 3, 0.88)';
         ctx.lineWidth = halo;
         ctx.stroke();
 
@@ -472,6 +582,7 @@
 
       function drawFrame(now) {
         stepVision(now);
+        stepMotionPatch(now);
         stepTracking(now);
 
         const isLiveVideo = viewMode === 'LIVE' && video.readyState >= 2 && video.videoWidth;
@@ -486,103 +597,131 @@
           } else {
             drawCover(video, video.videoWidth, video.videoHeight);
           }
-          ctx.fillStyle = 'rgba(0, 10, 0, 0.14)';
+          ctx.fillStyle = 'rgba(0, 14, 4, 0.16)';
           ctx.fillRect(0, 0, w, h);
         } else {
-          ctx.fillStyle = '#000';
+          ctx.fillStyle = PAL.gndIdle;
           ctx.fillRect(0, 0, w, h);
         }
 
-        // Corner brackets (PFD frame)
-        const pad = 12, len = 24, bottomY = h - 146;
-        strokeSolid(() => {
-          ctx.moveTo(pad, pad + len); ctx.lineTo(pad, pad); ctx.lineTo(pad + len, pad);
-          ctx.moveTo(w - pad - len, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + len);
-          ctx.moveTo(pad, bottomY - len); ctx.lineTo(pad, bottomY); ctx.lineTo(pad + len, bottomY);
-          ctx.moveTo(w - pad - len, bottomY); ctx.lineTo(w - pad, bottomY); ctx.lineTo(w - pad, bottomY - len);
-        }, 'rgba(57, 255, 20, 0.78)', 2.2, 4.5);
-
-        // Radar sweep (RDR 10NM)
-        const rx = w - 68, ry = 120, rr = 50;
-        const sweep = (now * 0.0024) % (Math.PI * 2);
-        ctx.save();
-        ctx.fillStyle = 'rgba(0, 18, 0, 0.68)';
-        ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-
-        strokeSolid(() => {
-          ctx.arc(rx, ry, rr, 0, Math.PI * 2);
-          ctx.moveTo(rx - rr, ry); ctx.lineTo(rx + rr, ry);
-          ctx.moveTo(rx, ry - rr); ctx.lineTo(rx, ry + rr);
-          ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sweep) * rr, ry + Math.sin(sweep) * rr);
-        }, '#39ff14', 2, 4);
-
-        const diamondColor = !target.locked ? '#39ff14' : (weaponMode === 'FOX1' ? '#ff2a2a' : '#ffb000');
-        ctx.fillStyle = diamondColor;
-        ctx.fillRect(rx + (target.x - 0.5) * rr * 1.6 - 3.5, ry + (target.y - 0.5) * rr * 1.6 - 3.5, 7, 7);
-        drawHudText('RDR 10NM', rx, ry + rr + 15, '#39ff14', 11);
-
-        // Damped gyro with deadband and roll clamp
-        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 2.0), -35, 35);
+        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 2.0), -25, 25);
         const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 3.5), -38, 38);
-        const goalHdg = (((hasGyro ? rawAlpha : 45) - zeroAlpha) % 360 + 360) % 360;
+        const goalHdg = (((hasGyro ? rawAlpha : 299) - zeroAlpha) % 360 + 360) % 360;
         smoothPitch += (goalPitch - smoothPitch) * 0.032;
         smoothRoll += (goalRoll - smoothRoll) * 0.025;
         smoothHdg += (goalHdg - smoothHdg) * 0.038;
 
-        // Heading tape
-        const tapeY = 66, tapeHalfW = Math.min(w * 0.45, 225);
-        strokeSolid(() => {
-          ctx.moveTo(w / 2 - tapeHalfW, tapeY); ctx.lineTo(w / 2 + tapeHalfW, tapeY);
-        }, '#39ff14', 2.2, 4.5);
+        // Art-green PFD center attitude box
+        const pfdW = Math.min(w * 0.64, 276);
+        const pfdH = Math.min(h * 0.44, 286);
+        const pfdX = (w - pfdW) * 0.5;
+        const pfdY = h * 0.49 - pfdH * 0.5;
+        const pfdCx = pfdX + pfdW * 0.5;
+        const pfdCy = pfdY + pfdH * 0.5;
 
-        const centerDeg = Math.round(smoothHdg);
-        for (let d = -30; d <= 30; d += 10) {
-          const x = w / 2 + (d / 30) * tapeHalfW;
-          const val = ((centerDeg + d) % 360 + 360) % 360;
-          const lbl = val === 0 ? 'N' : val === 90 ? 'E' : val === 180 ? 'S' : val === 270 ? 'W' : String(val).padStart(3, '0');
-          drawHudText(lbl, x, tapeY - 14, '#39ff14', 12);
-        }
-        drawHudText(`${String(centerDeg).padStart(3, '0')} HDG`, w / 2, tapeY + 22, '#39ff14', 12);
-
-        // Side PFD cues
-        drawHudText('G 1.0', 16, 134, '#39ff14', 12, 'left');
-        drawHudText(`PIT ${smoothPitch >= 0 ? '+' : ''}${Math.round(smoothPitch)}°`, 16, h * 0.52, '#39ff14', 12, 'left');
-        drawHudText('TRK', w - 16, 198, '#39ff14', 12, 'right');
-        drawHudText(String(target.altK).padStart(3, '0'), w - 16, h * 0.52, '#39ff14', 12, 'right');
-
-        // Pitch ladder + larger Flight Path Vector reticle
-        const cx = w / 2, cy = h * 0.49;
-        const r = Math.min(w, h) * 0.155;
         ctx.save();
-        ctx.translate(cx, cy);
+        roundRectPath(pfdX, pfdY, pfdW, pfdH, 16);
+        ctx.clip();
+
+        ctx.save();
+        ctx.translate(pfdCx, pfdCy);
         ctx.rotate((smoothRoll * Math.PI) / 180);
+        const horizonY = -smoothPitch * 3.8;
+        ctx.fillStyle = isLiveVideo ? PAL.skyLive : PAL.skyIdle;
+        ctx.fillRect(-pfdW * 1.8, -pfdH * 1.8, pfdW * 3.6, pfdH * 1.8 + horizonY);
+        ctx.fillStyle = isLiveVideo ? PAL.gndLive : PAL.gndIdle;
+        ctx.fillRect(-pfdW * 1.8, horizonY, pfdW * 3.6, pfdH * 2.2);
 
-        const pxDeg = 4.6;
-        for (let deg = -30; deg <= 30; deg += 10) {
+        // Horizon + pitch rungs in shaded phosphor greens
+        ctx.strokeStyle = PAL.bright;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.moveTo(-pfdW * 1.4, horizonY);
+        ctx.lineTo(pfdW * 1.4, horizonY);
+        ctx.stroke();
+
+        for (let deg = -20; deg <= 20; deg += 10) {
           if (deg === 0) continue;
-          const y = (deg - smoothPitch) * pxDeg;
-          if (Math.abs(y) > r * 1.95) continue;
-          strokeSolid(() => {
-            ctx.moveTo(-64, y); ctx.lineTo(-24, y);
-            ctx.moveTo(24, y); ctx.lineTo(64, y);
-          }, 'rgba(57, 255, 20, 0.85)', 1.8, 3.8);
-          drawHudText(String(deg), -78, y + 4, '#39ff14', 11);
-          drawHudText(String(deg), 78, y + 4, '#39ff14', 11);
+          const ry = horizonY - deg * 3.8;
+          const half = Math.abs(deg) === 20 ? 52 : 30;
+          ctx.strokeStyle = deg > 0 ? PAL.crt : PAL.mid;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-half, ry); ctx.lineTo(-10, ry);
+          ctx.moveTo(10, ry); ctx.lineTo(half, ry);
+          ctx.stroke();
+          drawHudText(String(Math.abs(deg)), -half - 14, ry + 4, PAL.bright, 11);
+          drawHudText(String(Math.abs(deg)), half + 14, ry + 4, PAL.bright, 11);
         }
-
-        strokeSolid(() => {
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.moveTo(-r * 2.1, 0); ctx.lineTo(-r * 0.62, 0);
-          ctx.moveTo(r * 0.62, 0); ctx.lineTo(r * 2.1, 0);
-          ctx.moveTo(0, -r * 2.1); ctx.lineTo(0, -r * 0.62);
-        }, '#39ff14', 2.8, 5.5);
         ctx.restore();
 
-        // Target diamond + Nuclear Option-style gun prediction line + flashing FOX 1
-        const tx = target.x * w, ty = target.y * h;
-        const box = target.locked ? 58 : 45;
+        // Top bank arc ticks
+        const arcR = Math.min(pfdW * 0.38, 92);
+        for (const deg of [-30, -20, -10, 0, 10, 20, 30]) {
+          const rad = ((deg - 90) * Math.PI) / 180;
+          const x1 = pfdCx + Math.cos(rad) * arcR;
+          const y1 = pfdY + 18 + Math.sin(rad) * arcR;
+          const x2 = pfdCx + Math.cos(rad) * (arcR + (deg % 30 === 0 ? 11 : 7));
+          const y2 = pfdY + 18 + Math.sin(rad) * (arcR + (deg % 30 === 0 ? 11 : 7));
+          strokeSolid(() => { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }, deg === 0 ? PAL.bright : PAL.mid, 1.8, 3.5);
+        }
+
+        // Flight director bars in mint-lime
+        strokeSolid(() => {
+          ctx.moveTo(pfdCx - 48, pfdCy); ctx.lineTo(pfdCx - 16, pfdCy + 9); ctx.lineTo(pfdCx, pfdCy);
+          ctx.lineTo(pfdCx + 16, pfdCy + 9); ctx.lineTo(pfdCx + 48, pfdCy);
+        }, PAL.bright, 2.5, 4.5);
+        ctx.restore();
+
+        roundRectPath(pfdX, pfdY, pfdW, pfdH, 16);
+        ctx.strokeStyle = PAL.mid;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left speed tape + right altitude tape (monochrome green shades)
+        const tapeTop = pfdY + 10, tapeH = pfdH - 20;
+        const leftX = Math.max(10, pfdX - 58);
+        const rightX = Math.min(w - 68, pfdX + pfdW + 10);
+
+        ctx.fillStyle = 'rgba(3, 15, 6, 0.62)';
+        ctx.fillRect(leftX, tapeTop, 48, tapeH);
+        ctx.fillRect(rightX, tapeTop, 58, tapeH);
+
+        const spd = Math.round(target.spdKt);
+        for (let d = -40; d <= 40; d += 20) {
+          const y = pfdCy + (d / 40) * (tapeH * 0.42);
+          drawHudText(String(spd + d), leftX + 24, y + 4, PAL.mid, 11);
+        }
+        ctx.strokeStyle = PAL.bright; ctx.lineWidth = 2;
+        ctx.strokeRect(leftX - 2, pfdCy - 14, 52, 28);
+        drawHudText(String(spd), leftX + 24, pfdCy + 4, PAL.bright, 12);
+
+        const alt = target.altK * 100;
+        for (let d = -400; d <= 400; d += 200) {
+          const y = pfdCy + (d / 400) * (tapeH * 0.42);
+          drawHudText(String(alt - d), rightX + 29, y + 4, PAL.mid, 11);
+        }
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 2;
+        ctx.strokeRect(rightX - 2, pfdCy - 14, 62, 28);
+        drawHudText(String(alt), rightX + 29, pfdCy + 4, PAL.crt, 12);
+
+        // Bottom compass arc (MAG readout)
+        const hdg = Math.round(smoothHdg);
+        const compCx = w * 0.5, compCy = pfdY + pfdH + 54, compR = 54;
+        strokeSolid(() => {
+          ctx.arc(compCx, compCy, compR, Math.PI * 1.15, Math.PI * 1.85);
+        }, PAL.mid, 2, 4);
+        drawHudText(`${String(hdg).padStart(3, '0')} MAG`, compCx, compCy - 10, PAL.crt, 13);
+
+        // Overlapping target diamond + gun lead line + flashing FOX 1 (all art-green shades)
         const flashOn = Math.floor(now / 170) % 2 === 0;
+        const diamondColor = !target.locked
+          ? PAL.crt
+          : (weaponMode === 'FOX1' ? (flashOn ? PAL.hot : PAL.mid) : PAL.lock);
+        const leadColor = weaponMode === 'GUN' ? PAL.lock : PAL.bright;
+
+        const tx = target.x * w, ty = target.y * h;
+        const box = target.locked ? 56 : 44;
 
         strokeSolid(() => {
           ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
@@ -590,18 +729,17 @@
           ctx.closePath();
         }, diamondColor, target.locked ? 3.2 : 2.4, 6);
 
-        // Gun lead prediction line + pipper
-        const leadX = clamp(tx + target.vx * w * 0.45 + (cx - tx) * 0.14, 24, w - 24);
-        const leadY = clamp(ty + target.vy * h * 0.45 + (cy - ty) * 0.14, 64, h - 150);
+        const leadX = clamp(tx + target.vx * w * 0.48 + (pfdCx - tx) * 0.14, 24, w - 24);
+        const leadY = clamp(ty + target.vy * h * 0.48 + (pfdCy - ty) * 0.14, 64, h - 150);
         ctx.save();
         ctx.setLineDash([7, 5]);
         strokeSolid(() => {
           ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY);
-        }, weaponMode === 'GUN' ? '#ffb000' : diamondColor, 2.4, 4.5);
+        }, leadColor, 2.5, 4.8);
         ctx.setLineDash([]);
         strokeSolid(() => {
           ctx.arc(leadX, leadY, 10, 0, Math.PI * 2);
-        }, weaponMode === 'GUN' ? '#ffb000' : diamondColor, 2.4, 4.5);
+        }, leadColor, 2.5, 4.8);
         ctx.restore();
 
         drawHudText('BANDIT', tx, ty - box - 10, diamondColor, 14);
@@ -617,8 +755,8 @@
           fps = Math.round((frames * 1000) / (now - lastFps));
           frames = 0; lastFps = now;
           ui.fps.textContent = `${fps} FPS`;
-          ui.scan.textContent = target.locked ? 'LOCKED' : 'TAP TGT';
-          ui.hz.textContent = `12Hz · ${fps} FPS`;
+          ui.scan.textContent = target.locked ? (patchBox.active ? 'TRK LO' : 'LOCKED') : 'TAP TGT';
+          ui.hz.textContent = `8Hz · ${fps} FPS`;
         }
       }
 
