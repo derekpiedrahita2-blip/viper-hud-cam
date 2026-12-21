@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>VIPER VR HUD CAM</title>
+  <meta name="theme-color" content="#39ff14" />
+  <title>VIPER APEX HUD CAM</title>
+  <link rel="manifest" href='data:application/manifest+json,{"name":"VIPER APEX HUD CAM","short_name":"VIPER HUD","start_url":".","display":"standalone","background_color":"#000000","theme_color":"#39ff14"}' />
   <style>
     :root {
       --bg: #000;
       --green-deep: #0b3d18;
-      --green-mid: #1fb837;
+      --green-mid: #20c439;
       --green: #39ff14;
-      --green-bright: #9eff78;
+      --green-bright: #a4ff80;
       --green-lock: #c8ff24;
       --green-hot: #eaffdf;
-      --green-dim: rgba(57, 255, 20, 0.48);
+      --green-dim: rgba(57, 255, 20, 0.52);
       --green-soft: rgba(57, 255, 20, 0.14);
       --panel: rgba(0, 14, 5, 0.74);
       --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
@@ -34,7 +36,7 @@
     }
     .top-strip {
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      padding: 2px 8px;
+      padding: 2px 10px;
       font-size: 9px; letter-spacing: 0.08em; text-shadow: 0 1px 0 #000;
     }
     .bottom-dock {
@@ -114,7 +116,7 @@
         </div>
         <div class="center-tag" id="armedTag">HUD ARMED</div>
         <div style="text-align:right;">
-          <div id="trkHzChip">60HZ</div>
+          <div id="trkHzChip">APEX</div>
           <div id="lensLabelChip">REAR</div>
         </div>
       </div>
@@ -143,24 +145,18 @@
 
   <script>
     (() => {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations()
-          .then(regs => regs.forEach(r => r.unregister()))
-          .catch(() => {});
-      }
-
       const PAL = {
         deep: '#0b3d18',
-        mid: '#1fb837',
+        mid: '#20c439',
         crt: '#39ff14',
-        bright: '#9eff78',
+        bright: '#a4ff80',
         lock: '#c8ff24',
         hot: '#eaffdf',
         idleBg: '#000',
       };
 
       const canvas = document.getElementById('hud');
-      const ctx = canvas.getContext('2d', { alpha: false });
+      const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
       const video = document.getElementById('cam');
       const snapInput = document.getElementById('snapInput');
 
@@ -193,21 +189,21 @@
       let snapImg = null, viewMode = 'STANDBY';
       let weaponMode = 'GUN';
 
-      let rawAlpha = 15, rawBeta = 0, rawGamma = 0;
+      let rawAlpha = 44, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let hasGyro = false;
 
       const phys = {
         pitch: 0, pitchVel: 0,
         roll: 0, rollVel: 0,
-        hdg: 15, hdgVel: 0,
+        hdg: 44, hdgVel: 0,
       };
 
       const flight = {
         calSpeedKts: 170,
         calAlt: 60,
         altMax: 100,
-        fuel: 62,
+        fuel: 78,
       };
 
       const target = {
@@ -234,12 +230,14 @@
       }
 
       function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 1.15);
+        dpr = Math.min(window.devicePixelRatio || 1, 2.0);
         w = Math.max(1, innerWidth);
         h = Math.max(1, innerHeight);
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
       }
       addEventListener('resize', resize, { passive: true });
       resize();
@@ -425,7 +423,7 @@
 
       ui.save.addEventListener('click', () => {
         const a = document.createElement('a');
-        a.download = `vr-hud-${Date.now()}.png`;
+        a.download = `apex-hud-${Date.now()}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
         setText(ui.cam, 'SAVED PNG');
@@ -434,17 +432,17 @@
       function stepPhysics(dt) {
         const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.0), -180, 180);
         const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 1.6), -180, 180);
-        const goalHdg = (((hasGyro ? rawAlpha : 15) - zeroAlpha) % 360 + 360) % 360;
+        const goalHdg = (((hasGyro ? rawAlpha : 44) - zeroAlpha) % 360 + 360) % 360;
 
-        [phys.pitch, phys.pitchVel] = stepSpring(phys.pitch, phys.pitchVel, goalPitch, 15.0, 0.92, dt);
-        [phys.roll, phys.rollVel] = stepSpring(phys.roll, phys.rollVel, goalRoll, 13.5, 0.93, dt);
+        [phys.pitch, phys.pitchVel] = stepSpring(phys.pitch, phys.pitchVel, goalPitch, 15.5, 0.92, dt);
+        [phys.roll, phys.rollVel] = stepSpring(phys.roll, phys.rollVel, goalRoll, 14.0, 0.93, dt);
 
         const hdgDelta = ((goalHdg - phys.hdg + 540) % 360) - 180;
-        [phys.hdg, phys.hdgVel] = stepSpring(0, phys.hdgVel, hdgDelta, 14.0, 0.92, dt);
+        [phys.hdg, phys.hdgVel] = stepSpring(0, phys.hdgVel, hdgDelta, 14.5, 0.92, dt);
         phys.hdg = (phys.hdg + goalHdg - hdgDelta + 360) % 360;
 
         target.acq = target.locked
-          ? Math.min(100, target.acq + 105 * dt)
+          ? Math.min(100, target.acq + 110 * dt)
           : Math.max(0, target.acq - 60 * dt);
       }
 
@@ -462,6 +460,15 @@
         ctx.strokeText(text, x, y);
         ctx.fillStyle = color;
         ctx.fillText(text, x, y);
+      }
+
+      function drawCornerTicks(x, y, cw, ch, len = 6) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + len); ctx.lineTo(x, y); ctx.lineTo(x + len, y);
+        ctx.moveTo(x + cw - len, y); ctx.lineTo(x + cw, y); ctx.lineTo(x + cw, y + len);
+        ctx.moveTo(x, y + ch - len); ctx.lineTo(x, y + ch); ctx.lineTo(x + len, y + ch);
+        ctx.moveTo(x + cw - len, y + ch); ctx.lineTo(x + cw, y + ch); ctx.lineTo(x + cw, y + ch - len);
+        ctx.stroke();
       }
 
       let frames = 0, lastFps = performance.now(), lastNow = performance.now();
@@ -482,7 +489,7 @@
           } else {
             drawCover(video, video.videoWidth, video.videoHeight);
           }
-          ctx.fillStyle = 'rgba(0, 14, 4, 0.16)';
+          ctx.fillStyle = 'rgba(0, 14, 4, 0.14)';
           ctx.fillRect(0, 0, w, h);
         } else {
           ctx.fillStyle = PAL.idleBg;
@@ -494,83 +501,88 @@
         const spdKts = clamp(Math.round(flight.calSpeedKts + phys.pitch * 1.4), 0, 999);
         const altVal = clamp(Math.round(flight.calAlt - phys.pitch * 1.1), 0, flight.altMax);
         const vsRate = Math.round(-phys.pitchVel * 18);
+        const gLoad = (1 + Math.abs(phys.roll) * 0.015 + Math.abs(phys.pitchVel) * 0.01).toFixed(1);
 
-        // Curved VR/canopy portrait bezel
+        // 1) Curved VR/canopy frame with chamfered cockpit corners
         const bx = 8, by = 10, bw = w - 16, bh = h - 18, bow = 14;
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(bx + 18, by + bow);
-        ctx.quadraticCurveTo(cx, by - bow * 0.55, bx + bw - 18, by + bow);
-        ctx.quadraticCurveTo(bx + bw, by + bow, bx + bw, by + 34);
-        ctx.lineTo(bx + bw, by + bh - 34);
-        ctx.quadraticCurveTo(bx + bw, by + bh - bow, bx + bw - 18, by + bh - bow);
-        ctx.quadraticCurveTo(cx, by + bh + bow * 0.55, bx + 18, by + bh - bow);
-        ctx.quadraticCurveTo(bx, by + bh - bow, bx, by + bh - 34);
-        ctx.lineTo(bx, by + 34);
-        ctx.quadraticCurveTo(bx, by + bow, bx + 18, by + bow);
+        ctx.moveTo(bx + 22, by + bow);
+        ctx.quadraticCurveTo(cx, by - bow * 0.5, bx + bw - 22, by + bow);
+        ctx.lineTo(bx + bw, by + 26);
+        ctx.lineTo(bx + bw, by + bh - 26);
+        ctx.lineTo(bx + bw - 22, by + bh - bow);
+        ctx.quadraticCurveTo(cx, by + bh + bow * 0.5, bx + 22, by + bh - bow);
+        ctx.lineTo(bx, by + bh - 26);
+        ctx.lineTo(bx, by + 26);
+        ctx.closePath();
         ctx.stroke();
 
-        // Top heading tape + circular reticle ring
-        const hdgY = 58, tapeW = Math.min(w * 0.64, 260);
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
+        // 2) Top HDG MAG tape + reticle ring
+        const hdgY = 58, tapeW = Math.min(w * 0.68, 290);
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(cx - tapeW * 0.5, hdgY); ctx.lineTo(cx + tapeW * 0.5, hdgY); ctx.stroke();
         for (let d = -40; d <= 40; d += 10) {
           const x = cx + (d / 40) * (tapeW * 0.5);
           ctx.beginPath(); ctx.moveTo(x, hdgY); ctx.lineTo(x, hdgY + (d === 0 ? -9 : 5)); ctx.stroke();
           if (d !== 0) hudText(String(((hdg + d) % 360 + 360) % 360), x, hdgY - 7, PAL.mid, 8);
         }
-        ctx.beginPath(); ctx.arc(cx, hdgY + 26, 20, 0, Math.PI * 2); ctx.stroke();
-        hudText(String(hdg).padStart(3, '0'), cx, hdgY + 29, PAL.hot, 9.5);
+        ctx.beginPath(); ctx.arc(cx, hdgY + 24, 18, 0, Math.PI * 2); ctx.stroke();
+        hudText(String(hdg).padStart(3, '0'), cx, hdgY + 27, PAL.hot, 9.5);
+        hudText('HDG MAG', cx, hdgY + 52, PAL.mid, 8);
 
-        // Portrait VR side cards: MAP + GUN/MSL/FLR + G/THRUST (left)
-        const cardW = Math.min(112, w * 0.3), lx = 18;
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.1;
-        ctx.strokeRect(lx, 84, cardW, 48);
-        hudText('MAP', lx + 6, 95, PAL.mid, 7.5, 'left');
+        // 3) Corner-bracketed left telemetry stack (MAP + ENG/WPN + G)
+        const cardW = Math.min(116, w * 0.31), lx = 18;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
+        drawCornerTicks(lx, 86, cardW, 46, 6);
+        hudText('MAP', lx + 6, 97, PAL.mid, 7.5, 'left');
         ctx.beginPath();
-        ctx.moveTo(lx + 10, 122); ctx.lineTo(lx + 38, 111); ctx.lineTo(lx + 68, 119); ctx.lineTo(lx + cardW - 10, 106);
+        ctx.moveTo(lx + 10, 124); ctx.lineTo(lx + 38, 113); ctx.lineTo(lx + 68, 121); ctx.lineTo(lx + cardW - 10, 108);
         ctx.stroke();
 
-        ctx.strokeRect(lx, 142, cardW, 48);
-        hudText('GUN', lx + 6, 155, PAL.crt, 8, 'left'); hudText('420', lx + cardW - 8, 155, PAL.bright, 8, 'right');
-        hudText('MSL', lx + 6, 169, PAL.crt, 8, 'left'); hudText('02', lx + cardW - 8, 169, PAL.bright, 8, 'right');
-        hudText('FLR', lx + 6, 183, PAL.crt, 8, 'left'); hudText('06', lx + cardW - 8, 183, PAL.bright, 8, 'right');
+        drawCornerTicks(lx, 140, cardW, 46, 6);
+        hudText('GUN', lx + 6, 152, PAL.crt, 8, 'left'); hudText('420', lx + cardW - 8, 152, PAL.bright, 8, 'right');
+        hudText('MSL', lx + 6, 165, PAL.crt, 8, 'left'); hudText('02', lx + cardW - 8, 165, PAL.bright, 8, 'right');
+        hudText('FLR', lx + 6, 178, PAL.crt, 8, 'left'); hudText('06', lx + cardW - 8, 178, PAL.bright, 8, 'right');
 
-        ctx.strokeRect(lx, 198, cardW, 38);
-        hudText(`G ${(1 + Math.abs(phys.roll) * 0.015).toFixed(1)}`, lx + 6, 211, PAL.crt, 8, 'left');
-        ctx.fillStyle = PAL.crt; ctx.fillRect(lx + 6, 218, clamp(spdKts / 2.6, 16, cardW - 12), 5);
+        drawCornerTicks(lx, 194, cardW, 34, 5);
+        hudText(`G ${gLoad}`, lx + 6, 206, PAL.crt, 8, 'left');
+        ctx.fillStyle = PAL.crt; ctx.fillRect(lx + 6, 213, clamp(spdKts / 2.6, 16, cardW - 12), 5);
 
-        // Portrait VR right cards: FLT · LINK + ALERTS + ALT tape
+        // 4) Corner-bracketed right telemetry stack (FLT·LINK + ALERTS)
         const rx = w - cardW - 18;
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.1;
-        ctx.strokeRect(rx, 84, cardW, 46);
-        hudText('FLT', rx + 6, 96, PAL.crt, 8, 'left'); hudText('LINK', rx + cardW - 8, 96, PAL.bright, 7.5, 'right');
+        drawCornerTicks(rx, 86, cardW, 46, 6);
+        hudText('FLT', rx + 6, 98, PAL.crt, 8, 'left'); hudText('LINK', rx + cardW - 8, 98, PAL.bright, 7.5, 'right');
         for (let i = 0; i < 3; i++) {
-          ctx.beginPath(); ctx.arc(rx + 12, 106 + i * 7, 2.2, 0, Math.PI * 2); ctx.stroke();
-          ctx.fillRect(rx + 22, 104 + i * 7, 46, 3);
+          ctx.beginPath(); ctx.arc(rx + 12, 108 + i * 7, 2.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillRect(rx + 22, 106 + i * 7, 46, 3);
         }
 
-        ctx.strokeRect(rx, 138, cardW, 44);
-        hudText('ALERTS', rx + 6, 149, PAL.mid, 7.5, 'left');
-        hudText(weaponMode === 'FOX1' ? 'LOCK HOT' : 'NOMINAL', rx + 6, 163, PAL.crt, 7.5, 'left');
-        hudText('NAV OK', rx + 6, 175, PAL.mid, 7.5, 'left');
+        drawCornerTicks(rx, 140, cardW, 42, 6);
+        hudText('ALERTS', rx + 6, 151, PAL.mid, 7.5, 'left');
+        hudText(weaponMode === 'FOX1' ? 'LOCK HOT' : 'TACT OK', rx + 6, 164, PAL.crt, 7.5, 'left');
+        hudText('NAV OK', rx + 6, 176, PAL.mid, 7.5, 'left');
 
-        // Compact speed bar (left) + altitude tape (right, max 100)
+        // 5) Dual-visor arcs + PIT / TRN scales (airspeed & altitude capped at 100)
         const barTop = cy - 68, barH = 136;
-        const spX = 24;
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.2;
-        ctx.strokeRect(spX, barTop, 16, barH);
+        const spX = 22, alX = w - 38;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(w * 0.37, 144), -Math.PI * 0.78, -Math.PI * 0.22);
+        ctx.stroke();
+
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
+        ctx.strokeRect(spX, barTop, 14, barH);
         const spFill = clamp(spdKts / 250, 0, 1) * barH;
-        ctx.fillStyle = PAL.crt; ctx.fillRect(spX + 2, barTop + barH - spFill, 12, spFill);
-        hudText(String(spdKts), spX + 8, barTop + barH + 18, PAL.hot, 10);
+        ctx.fillStyle = PAL.crt; ctx.fillRect(spX + 2, barTop + barH - spFill, 10, spFill);
+        hudText(`${spdKts}KT`, spX + 7, barTop + barH + 17, PAL.hot, 9);
 
-        const alX = w - 40;
-        ctx.strokeRect(alX, barTop, 16, barH);
+        ctx.strokeRect(alX, barTop, 14, barH);
         const alFill = clamp(altVal / flight.altMax, 0, 1) * barH;
-        ctx.fillStyle = PAL.crt; ctx.fillRect(alX + 2, barTop + barH - alFill, 12, alFill);
-        hudText(String(altVal), alX + 8, barTop - 8, PAL.hot, 10);
+        ctx.fillStyle = PAL.crt; ctx.fillRect(alX + 2, barTop + barH - alFill, 10, alFill);
+        hudText(`${altVal}`, alX + 7, barTop - 8, PAL.hot, 9.5);
 
-        // Rotating dashed/hooked pitch ladder (-180..180) + TRK/TGT + Y FPV
+        // 6) Pitch ladder (-180..180) + TRK/TGT + Y FPV + side gun brackets
         const pitchPx = phys.pitch * 3.1;
         ctx.save();
         ctx.translate(cx, cy);
@@ -586,7 +598,7 @@
           ctx.save();
           ctx.setLineDash(major ? [] : [5, 4]);
           ctx.strokeStyle = major ? PAL.crt : PAL.mid;
-          ctx.lineWidth = major ? 1.5 : 1.1;
+          ctx.lineWidth = major ? 1.6 : 1.15;
           ctx.beginPath();
           ctx.moveTo(-104, ry); ctx.lineTo(-34, ry);
           ctx.moveTo(34, ry); ctx.lineTo(104, ry);
@@ -602,13 +614,14 @@
           }
         }
 
-        // TRK / TGT brackets + horizon bar + dashed reticle + Y FPV
         hudText('TRK', -58, -22, PAL.mid, 8.5);
         hudText('TGT', 58, -22, PAL.mid, 8.5);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.moveTo(-124, 0); ctx.lineTo(-26, 0);
-        ctx.moveTo(26, 0); ctx.lineTo(124, 0);
+        ctx.moveTo(-126, 0); ctx.lineTo(-26, 0);
+        ctx.moveTo(26, 0); ctx.lineTo(126, 0);
+        ctx.moveTo(-78, -26); ctx.arc(-78, 0, 26, -Math.PI * 0.5, Math.PI * 0.5, true);
+        ctx.moveTo(78, -26); ctx.arc(78, 0, 26, -Math.PI * 0.5, Math.PI * 0.5, false);
         ctx.stroke();
 
         ctx.save();
@@ -616,8 +629,7 @@
         ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        // Y flight-path vector inside ring
-        ctx.strokeStyle = PAL.hot; ctx.lineWidth = 2.0;
+        ctx.strokeStyle = PAL.hot; ctx.lineWidth = 2.1;
         ctx.beginPath();
         ctx.arc(0, 0, 14, 0, Math.PI * 2);
         ctx.moveTo(0, 0); ctx.lineTo(0, 9);
@@ -626,9 +638,9 @@
         ctx.stroke();
         ctx.restore();
 
-        // Bottom-right polar radar + sweep
-        const rdrR = 34, rdrCx = w - rdrR - 22, rdrCy = h - 184;
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.3;
+        // 7) Tactical radar sweep (bottom-right) + telemetry strip
+        const rdrR = 34, rdrCx = w - rdrR - 22, rdrCy = h - 186;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(rdrCx, rdrCy, rdrR, 0, Math.PI * 2);
         ctx.arc(rdrCx, rdrCy, rdrR * 0.52, 0, Math.PI * 2);
@@ -638,16 +650,16 @@
         const sweepAng = (now * 0.0022) % (Math.PI * 2);
         ctx.fillStyle = 'rgba(57, 255, 20, 0.16)';
         ctx.beginPath(); ctx.moveTo(rdrCx, rdrCy); ctx.arc(rdrCx, rdrCy, rdrR, sweepAng - 0.45, sweepAng); ctx.closePath(); ctx.fill();
+        hudText('RDR 10NM', rdrCx, rdrCy + rdrR + 12, PAL.mid, 8);
 
-        // Bottom VR telemetry strip (V/S | HDG | FUEL)
-        const stripW = Math.min(220, w * 0.62), stripX = cx - stripW * 0.5, stripY = h - 134;
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.2;
-        ctx.strokeRect(stripX, stripY, stripW, 24);
+        const stripW = Math.min(228, w * 0.64), stripX = cx - stripW * 0.5, stripY = h - 134;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
+        drawCornerTicks(stripX, stripY, stripW, 24, 5);
         hudText(`V/S ${vsRate >= 0 ? '+' : ''}${vsRate}`, stripX + stripW * 0.18, stripY + 15, PAL.bright, 8.5);
         hudText(`HDG ${String(hdg).padStart(3, '0')}`, stripX + stripW * 0.5, stripY + 15, PAL.crt, 8.5);
         hudText(`FUEL ${flight.fuel}%`, stripX + stripW * 0.83, stripY + 15, PAL.bright, 8.5);
 
-        // Stationary target diamond + gun lead + flashing FOX 1
+        // 8) Stationary BANDIT lock + gun lead + flashing FOX 1
         const flashOn = Math.floor(now / 170) % 2 === 0;
         const diamondColor = !target.locked
           ? PAL.crt
@@ -656,7 +668,7 @@
 
         const tx = target.x * w, ty = target.y * h;
         const box = target.locked ? 40 : 30;
-        ctx.strokeStyle = diamondColor; ctx.lineWidth = target.locked ? 2.2 : 1.7;
+        ctx.strokeStyle = diamondColor; ctx.lineWidth = target.locked ? 2.3 : 1.75;
         ctx.beginPath();
         ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
         ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
@@ -670,7 +682,7 @@
 
         ctx.save();
         ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY); ctx.stroke();
         ctx.setLineDash([]);
         ctx.beginPath(); ctx.arc(leadX, leadY, 5.5, 0, Math.PI * 2); ctx.stroke();
@@ -689,7 +701,7 @@
           const fps = Math.round((frames * 1000) / (now - lastFps));
           frames = 0; lastFps = now;
           setText(ui.fps, `${fps} FPS`);
-          setText(ui.hz, target.locked ? 'PINNED' : `${Math.min(60, fps)}HZ`);
+          setText(ui.hz, target.locked ? 'PINNED' : 'APEX');
         }
       }
 
