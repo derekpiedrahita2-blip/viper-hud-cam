@@ -128,7 +128,6 @@
 
   <script>
     (() => {
-      // Unregister any old SW from earlier builds so it cannot serve stale caches
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations()
           .then(regs => regs.forEach(r => r.unregister()))
@@ -164,15 +163,13 @@
       let w = innerWidth, h = innerHeight, dpr = 1;
       let stream = null, devices = [], lensIdx = -1, lensLabel = 'REAR';
       let snapImg = null;
-      let viewMode = 'GRID'; // 'GRID' | 'LIVE' | 'SNAP'
-      let armedState = 'SCANNING'; // 'SCANNING' | 'TRK ACTV' | 'TGT LOCK'
+      let viewMode = 'GRID';
+      let armedState = 'SCANNING';
 
-      // Orientation & zero calibration
       let rawAlpha = 45, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let hasGyro = false;
 
-      // Target / FOX 1 state (updated on throttled ~12 Hz tick)
       const target = {
         active: true,
         locked: false,
@@ -186,7 +183,6 @@
         lastTick: 0,
       };
 
-      // Optional subtle Web Audio tone (created only on user gesture)
       let audioCtx = null;
       function beep(freq, dur = 0.07) {
         try {
@@ -203,14 +199,12 @@
         } catch (_) {}
       }
 
-      // Pre-rendered static radar & corner framing cache
       function rebuildStaticCache() {
-        offStatic.width = Math.floor(w * dpr);
-        offStatic.height = Math.floor(h * dpr);
+        offStatic.width = Math.max(1, Math.floor(w * dpr));
+        offStatic.height = Math.max(1, Math.floor(h * dpr));
         sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         sctx.clearRect(0, 0, w, h);
 
-        // Radar circle (top-right under chips)
         const rx = w - 58, ry = 104, rr = 38;
         sctx.fillStyle = 'rgba(0, 18, 0, 0.58)';
         sctx.strokeStyle = 'rgba(57, 255, 20, 0.72)';
@@ -234,7 +228,6 @@
         sctx.fillText('RDR 10NM', rx, ry + rr + 13);
         sctx.fillText('N', rx, ry - rr + 10);
 
-        // Subtle outer corner brackets
         const pad = 12, len = 18;
         const bottomY = h - 138;
         sctx.strokeStyle = 'rgba(57, 255, 20, 0.45)';
@@ -249,8 +242,8 @@
 
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        w = innerWidth;
-        h = innerHeight;
+        w = Math.max(1, innerWidth);
+        h = Math.max(1, innerHeight);
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -423,7 +416,6 @@
         ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
       }
 
-      // Throttled ~12 Hz target/acquisition solver (off the 60 FPS hot path)
       function stepTracking(now) {
         if (now - target.lastTick < 83) return;
         const dt = Math.min((now - target.lastTick) / 1000, 0.15);
@@ -443,13 +435,11 @@
         armedState = target.locked ? 'TGT LOCK' : (centered ? 'TRK ACTV' : 'SCANNING');
       }
 
-      // FPS counter
       let frames = 0, fps = 60, lastFps = performance.now();
 
       function drawFrame(now) {
         stepTracking(now);
 
-        // 1. Background layer
         if (viewMode === 'SNAP' && snapImg) {
           drawCover(snapImg, snapImg.naturalWidth, snapImg.naturalHeight);
         } else if (viewMode === 'LIVE' && video.readyState >= 2 && video.videoWidth) {
@@ -473,10 +463,8 @@
           ctx.stroke();
         }
 
-        // 2. Cached static radar + brackets
         ctx.drawImage(offStatic, 0, 0, w, h);
 
-        // Radar sweep & bandit pip
         const rx = w - 58, ry = 104, rr = 38;
         const sweep = (now * 0.0024) % (Math.PI * 2);
         ctx.strokeStyle = '#39ff14';
@@ -491,7 +479,6 @@
         ctx.fillStyle = target.locked ? '#ffb000' : '#39ff14';
         ctx.fillRect(blipX - 2.5, blipY - 2.5, 5, 5);
 
-        // 3. Heading tape (HDG MAG)
         const hdg = (((hasGyro ? rawAlpha : 45 + Math.sin(now * 0.00025) * 18) - zeroAlpha) % 360 + 360) % 360;
         const tapeY = 58, tapeHalfW = Math.min(w * 0.34, 155);
         ctx.strokeStyle = 'rgba(57, 255, 20, 0.72)';
@@ -519,4 +506,118 @@
           }
         }
         ctx.fillStyle = '#000';
-        ctx.fillRect(w / 2 - 22, tapeY 
+        ctx.fillRect(w / 2 - 22, tapeY + 2, 44, 17);
+        ctx.strokeStyle = '#39ff14';
+        ctx.strokeRect(w / 2 - 22, tapeY + 2, 44, 17);
+        ctx.fillStyle = '#39ff14';
+        ctx.fillText(String(centerDeg).padStart(3, '0'), w / 2, tapeY + 14);
+        ctx.fillText('HDG MAG', w / 2, tapeY + 29);
+
+        const pitch = hasGyro ? (rawBeta - zeroBeta) : Math.sin(now * 0.0005) * 8;
+        const roll = hasGyro ? (rawGamma - zeroGamma) : 0;
+        ctx.textAlign = 'left';
+        ctx.font = '600 10px monospace';
+        ctx.fillStyle = '#39ff14';
+        ctx.fillText('G 1.0', 14, 128);
+        ctx.fillText(`PIT ${pitch >= 0 ? '+' : ''}${Math.round(pitch)}°`, 14, h * 0.52);
+
+        ctx.textAlign = 'right';
+        ctx.fillText('TRK', w - 14, 185);
+        ctx.strokeRect(w - 46, h * 0.52 - 9, 32, 16);
+        ctx.fillText(String(target.altK).padStart(3, '0'), w - 18, h * 0.52 + 3);
+
+        const cx = w / 2, cy = h * 0.49;
+        const color = target.locked ? '#ffb000' : '#39ff14';
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((roll * Math.PI) / 180);
+
+        const arcR = Math.min(w, h) * 0.27;
+        ctx.strokeStyle = 'rgba(57, 255, 20, 0.55)';
+        ctx.beginPath();
+        ctx.arc(0, 0, arcR, -Math.PI * 0.78, -Math.PI * 0.22);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, -arcR + 2); ctx.lineTo(-6, -arcR - 9); ctx.lineTo(6, -arcR - 9); ctx.closePath();
+        ctx.fillStyle = color; ctx.fill();
+
+        const pxDeg = 3.6;
+        ctx.font = '600 10px monospace';
+        ctx.textAlign = 'center';
+        for (let deg = -35; deg <= 35; deg += 5) {
+          if (deg === 0) continue;
+          const y = (deg - pitch) * pxDeg;
+          if (Math.abs(y) > arcR * 0.92) continue;
+          const half = deg % 10 === 0 ? 46 : 28;
+          ctx.strokeStyle = 'rgba(57, 255, 20, 0.65)';
+          ctx.setLineDash(deg < 0 ? [5, 5] : []);
+          ctx.beginPath();
+          ctx.moveTo(-half, y); ctx.lineTo(-18, y);
+          ctx.moveTo(18, y); ctx.lineTo(half, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(57, 255, 20, 0.8)';
+          ctx.fillText(String(deg), -half - 14, y + 3);
+          ctx.fillText(String(deg), half + 14, y + 3);
+        }
+
+        const r = Math.min(w, h) * 0.085;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.moveTo(-r * 1.65, 0); ctx.lineTo(-r * 0.45, 0);
+        ctx.moveTo(r * 0.45, 0); ctx.lineTo(r * 1.65, 0);
+        ctx.moveTo(0, -r * 1.65); ctx.lineTo(0, -r * 0.45);
+        ctx.moveTo(0, r * 0.45); ctx.lineTo(0, r * 1.65);
+        ctx.stroke();
+
+        const bx = target.nx * w * 0.82;
+        const by = target.ny * h * 0.48;
+        const box = target.locked ? 44 : 36;
+        ctx.strokeStyle = target.locked ? '#ffb000' : '#39ff14';
+        ctx.lineWidth = target.locked ? 2.4 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bx, by - box);
+        ctx.lineTo(bx + box, by);
+        ctx.lineTo(bx, by + box);
+        ctx.lineTo(bx - box, by);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.fillStyle = target.locked ? '#ffb000' : '#39ff14';
+        ctx.font = '700 11px monospace';
+        ctx.fillText('BANDIT', bx, by - box - 7);
+        ctx.font = '600 10px monospace';
+        ctx.fillText(`BND-01 · ${target.rangeNm.toFixed(1)}NM`, bx + box + 8, by + 3);
+        if (target.locked) {
+          ctx.font = '700 12px monospace';
+          ctx.fillText(`FOX 1 · ACQ ${target.acq}%`, bx, by + box + 16);
+          ctx.fillText('SHOOT', -r * 1.85, r * 1.25);
+        } else if (target.acq > 0) {
+          ctx.fillText(`ACQ ${target.acq}%`, bx, by + box + 14);
+        }
+        ctx.restore();
+
+        frames++;
+        if (now - lastFps >= 500) {
+          fps = Math.round((frames * 1000) / (now - lastFps));
+          frames = 0;
+          lastFps = now;
+          ui.fps.textContent = `${fps} FPS`;
+          ui.scan.textContent = armedState;
+          ui.aa.textContent = target.locked ? 'A/A - FOX 1' : 'A/A - ARM';
+          ui.hz.textContent = `12Hz · ${fps} FPS`;
+        }
+      }
+
+      function loop(now) {
+        if (!document.hidden) drawFrame(now);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
