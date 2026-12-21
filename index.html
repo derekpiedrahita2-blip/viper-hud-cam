@@ -3,19 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
-  <title>VIPER TACTICAL HUD CAM</title>
+  <title>VIPER VR HUD CAM</title>
   <style>
     :root {
       --bg: #000;
-      --green-deep: #0e4a1c;
-      --green-mid: #22c53b;
+      --green-deep: #0b3d18;
+      --green-mid: #1fb837;
       --green: #39ff14;
       --green-bright: #9eff78;
       --green-lock: #c8ff24;
       --green-hot: #eaffdf;
-      --green-dim: rgba(57, 255, 20, 0.5);
+      --green-dim: rgba(57, 255, 20, 0.48);
       --green-soft: rgba(57, 255, 20, 0.14);
-      --panel: rgba(0, 12, 4, 0.72);
+      --panel: rgba(0, 14, 5, 0.74);
       --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -30,34 +30,35 @@
     .hud-ui {
       position: fixed; inset: 0; z-index: 4; pointer-events: none;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     }
-    .top-meta {
-      margin-top: 86px;
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
-      font-size: 10px; letter-spacing: 0.08em; text-shadow: 0 1px 0 #000;
+    .top-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 2px 8px;
+      font-size: 9px; letter-spacing: 0.08em; text-shadow: 0 1px 0 #000;
     }
-    .meta-col { display: flex; flex-direction: column; gap: 2px; }
-
-    .bottom-dock { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+    .bottom-dock {
+      display: flex; flex-direction: column; gap: 5px; pointer-events: auto;
+      padding: 0 6px;
+    }
     .telemetry-row {
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      font-size: 10px; letter-spacing: 0.07em; pointer-events: none;
+      font-size: 9px; letter-spacing: 0.07em; pointer-events: none;
       text-shadow: 0 1px 0 #000;
     }
     .center-tag {
-      border: 1.4px solid var(--green); background: var(--panel);
-      padding: 4px 16px; font-weight: 700; font-size: 11px; letter-spacing: 0.14em;
+      border: 1.2px solid var(--green); background: var(--panel);
+      padding: 3px 12px; font-weight: 700; font-size: 9.5px; letter-spacing: 0.14em;
     }
     .center-tag.lock { color: var(--green-lock); border-color: var(--green-lock); }
     .center-tag.hot { color: var(--green-hot); border-color: var(--green-hot); }
 
-    .action-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .action-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
     button, label.btn {
       display: flex; align-items: center; justify-content: center;
-      min-height: 32px; padding: 4px;
+      min-height: 29px; padding: 3px;
       background: var(--panel); color: var(--green);
-      border: 1px solid var(--green-dim); font: 700 9.5px/1 var(--font);
+      border: 1px solid var(--green-dim); font: 700 8.5px/1 var(--font);
       letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
     }
     button.active, label.btn.active { border-color: var(--green-bright); background: var(--green-soft); color: var(--green-bright); }
@@ -65,26 +66,26 @@
     button.hot { color: var(--green-hot); border-color: var(--green-hot); }
 
     .deck-row {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
       padding-bottom: 2px;
     }
     .round-btn {
-      width: 56px; height: 56px; border-radius: 50%;
-      border: 1.6px solid var(--green-dim); background: var(--panel);
-      color: var(--green); font: 700 9.5px/1.1 var(--font);
+      width: 50px; height: 50px; border-radius: 50%;
+      border: 1.4px solid var(--green-dim); background: var(--panel);
+      color: var(--green); font: 700 8.5px/1.1 var(--font);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       cursor: pointer;
     }
     .round-btn.left { justify-self: start; margin-left: 8px; }
     .round-btn.right { justify-self: end; margin-right: 8px; }
     .shutter {
-      width: 70px; height: 70px; border-radius: 50%;
-      border: 3px solid var(--green); background: rgba(0, 18, 5, 0.55);
+      width: 62px; height: 62px; border-radius: 50%;
+      border: 2.6px solid var(--green); background: rgba(0, 18, 5, 0.56);
       position: relative; cursor: pointer;
     }
     .shutter::after {
       content: ""; position: absolute; inset: 7px; border-radius: 50%;
-      border: 1.5px solid var(--green-mid);
+      border: 1.3px solid var(--green-mid);
     }
     .shutter.lock { border-color: var(--green-lock); }
     .shutter.lock::after { border-color: var(--green-lock); }
@@ -98,16 +99,11 @@
   <input id="snapInput" type="file" accept="image/*" capture="environment" />
 
   <div class="hud-ui">
-    <div class="top-meta">
-      <div class="meta-col">
-        <div id="gChip">G 1.0</div>
-        <div id="sensorChip">GYRO ON</div>
-        <div id="camChip">SNSR INIT</div>
-      </div>
-      <div class="meta-col" style="align-items:flex-end;">
-        <div id="modeChip">STANDBY</div>
-        <div id="lensLabelChip">REAR</div>
-      </div>
+    <div class="top-strip">
+      <div id="camChip">CAM: STANDBY</div>
+      <div id="sensorChip">GYRO ON</div>
+      <div id="modeChip">STANDBY</div>
+      <div id="fpsChip">60 FPS</div>
     </div>
 
     <div class="bottom-dock">
@@ -119,7 +115,7 @@
         <div class="center-tag" id="armedTag">HUD ARMED</div>
         <div style="text-align:right;">
           <div id="trkHzChip">60HZ</div>
-          <div id="fpsChip">60 FPS</div>
+          <div id="lensLabelChip">REAR</div>
         </div>
       </div>
 
@@ -154,8 +150,8 @@
       }
 
       const PAL = {
-        deep: '#0e4a1c',
-        mid: '#22c53b',
+        deep: '#0b3d18',
+        mid: '#1fb837',
         crt: '#39ff14',
         bright: '#9eff78',
         lock: '#c8ff24',
@@ -169,17 +165,16 @@
       const snapInput = document.getElementById('snapInput');
 
       const ui = {
-        g: document.getElementById('gChip'),
-        sensor: document.getElementById('sensorChip'),
         cam: document.getElementById('camChip'),
+        sensor: document.getElementById('sensorChip'),
         mode: document.getElementById('modeChip'),
-        lensLabel: document.getElementById('lensLabelChip'),
-        lensText: document.getElementById('lensText'),
+        fps: document.getElementById('fpsChip'),
         aa: document.getElementById('aaChip'),
         scan: document.getElementById('scanChip'),
         armed: document.getElementById('armedTag'),
         hz: document.getElementById('trkHzChip'),
-        fps: document.getElementById('fpsChip'),
+        lensLabel: document.getElementById('lensLabelChip'),
+        lensText: document.getElementById('lensText'),
         live: document.getElementById('liveBtn'),
         wpn: document.getElementById('wpnBtn'),
         lock: document.getElementById('lockBtn'),
@@ -198,25 +193,23 @@
       let snapImg = null, viewMode = 'STANDBY';
       let weaponMode = 'GUN';
 
-      let rawAlpha = 44, rawBeta = 0, rawGamma = 0;
+      let rawAlpha = 15, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let hasGyro = false;
 
-      // Smooth spring-damper FPV physics
       const phys = {
         pitch: 0, pitchVel: 0,
         roll: 0, rollVel: 0,
-        hdg: 44, hdgVel: 0,
+        hdg: 15, hdgVel: 0,
       };
 
-      // Calibration baseline: 170 KTS airspeed, altitude capped at 100
       const flight = {
         calSpeedKts: 170,
         calAlt: 60,
         altMax: 100,
+        fuel: 62,
       };
 
-      // Stationary target pin
       const target = {
         x: 0.5,
         y: 0.5,
@@ -340,7 +333,7 @@
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
         target.x = clamp((e.clientX - rect.left) / rect.width, 0.16, 0.84);
-        target.y = clamp((e.clientY - rect.top) / rect.height, 0.22, 0.76);
+        target.y = clamp((e.clientY - rect.top) / rect.height, 0.24, 0.74);
         target.locked = true;
         target.acq = Math.max(target.acq, 65);
         syncLockUI();
@@ -432,7 +425,7 @@
 
       ui.save.addEventListener('click', () => {
         const a = document.createElement('a');
-        a.download = `tactical-hud-${Date.now()}.png`;
+        a.download = `vr-hud-${Date.now()}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
         setText(ui.cam, 'SAVED PNG');
@@ -441,7 +434,7 @@
       function stepPhysics(dt) {
         const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.0), -180, 180);
         const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 1.6), -180, 180);
-        const goalHdg = (((hasGyro ? rawAlpha : 44) - zeroAlpha) % 360 + 360) % 360;
+        const goalHdg = (((hasGyro ? rawAlpha : 15) - zeroAlpha) % 360 + 360) % 360;
 
         [phys.pitch, phys.pitchVel] = stepSpring(phys.pitch, phys.pitchVel, goalPitch, 15.0, 0.92, dt);
         [phys.roll, phys.rollVel] = stepSpring(phys.roll, phys.rollVel, goalRoll, 13.5, 0.93, dt);
@@ -461,11 +454,11 @@
         ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
       }
 
-      function hudText(text, x, y, color, size = 10.5, align = 'center') {
+      function hudText(text, x, y, color, size = 9.5, align = 'center') {
         ctx.font = `700 ${size}px monospace`;
         ctx.textAlign = align;
         ctx.strokeStyle = 'rgba(0, 8, 2, 0.92)';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.4;
         ctx.strokeText(text, x, y);
         ctx.fillStyle = color;
         ctx.fillText(text, x, y);
@@ -489,7 +482,7 @@
           } else {
             drawCover(video, video.videoWidth, video.videoHeight);
           }
-          ctx.fillStyle = 'rgba(0, 14, 4, 0.14)';
+          ctx.fillStyle = 'rgba(0, 14, 4, 0.16)';
           ctx.fillRect(0, 0, w, h);
         } else {
           ctx.fillStyle = PAL.idleBg;
@@ -498,120 +491,87 @@
 
         const cx = w * 0.5, cy = h * 0.5;
         const hdg = Math.round(phys.hdg);
-        const pitchVal = Math.round(phys.pitch);
-
-        // Pointing down (+pitch) -> higher airspeed, lower altitude
-        // Pointing up (-pitch) -> lower airspeed, higher altitude (capped at 100)
         const spdKts = clamp(Math.round(flight.calSpeedKts + phys.pitch * 1.4), 0, 999);
         const altVal = clamp(Math.round(flight.calAlt - phys.pitch * 1.1), 0, flight.altMax);
-        const gLoad = (1 + Math.abs(phys.roll) * 0.015 + Math.abs(phys.pitchVel) * 0.01).toFixed(1);
-        setText(ui.g, `G ${gLoad}`);
+        const vsRate = Math.round(-phys.pitchVel * 18);
 
-        // Corner brackets (tactical HUD frame)
-        const cb = 16, pad = 10;
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.6;
+        // Curved VR/canopy portrait bezel
+        const bx = 8, by = 10, bw = w - 16, bh = h - 18, bow = 14;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(pad, pad + cb); ctx.lineTo(pad, pad); ctx.lineTo(pad + cb, pad);
-        ctx.moveTo(w - pad - cb, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + cb);
-        ctx.moveTo(pad, h - pad - cb); ctx.lineTo(pad, h - pad); ctx.lineTo(pad + cb, h - pad);
-        ctx.moveTo(w - pad - cb, h - pad); ctx.lineTo(w - pad, h - pad); ctx.lineTo(w - pad, h - pad - cb);
+        ctx.moveTo(bx + 18, by + bow);
+        ctx.quadraticCurveTo(cx, by - bow * 0.55, bx + bw - 18, by + bow);
+        ctx.quadraticCurveTo(bx + bw, by + bow, bx + bw, by + 34);
+        ctx.lineTo(bx + bw, by + bh - 34);
+        ctx.quadraticCurveTo(bx + bw, by + bh - bow, bx + bw - 18, by + bh - bow);
+        ctx.quadraticCurveTo(cx, by + bh + bow * 0.55, bx + 18, by + bh - bow);
+        ctx.quadraticCurveTo(bx, by + bh - bow, bx, by + bh - 34);
+        ctx.lineTo(bx, by + 34);
+        ctx.quadraticCurveTo(bx, by + bow, bx + 18, by + bow);
         ctx.stroke();
 
-        // Top HDG MAG tape with boxed readout
-        const hdgY = 44, tapeW = Math.min(w * 0.72, 320);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.5;
+        // Top heading tape + circular reticle ring
+        const hdgY = 58, tapeW = Math.min(w * 0.64, 260);
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.3;
         ctx.beginPath(); ctx.moveTo(cx - tapeW * 0.5, hdgY); ctx.lineTo(cx + tapeW * 0.5, hdgY); ctx.stroke();
-        for (let d = -45; d <= 45; d += 5) {
-          const x = cx + (d / 45) * (tapeW * 0.5);
-          const major = d % 10 === 0;
-          ctx.beginPath(); ctx.moveTo(x, hdgY); ctx.lineTo(x, hdgY + (major ? 10 : 5)); ctx.stroke();
-          if (major && Math.abs(d) >= 10) {
-            const val = ((hdg + d) % 360 + 360) % 360;
-            hudText(String(val).padStart(3, '0'), x, hdgY - 12, PAL.mid, 9.5);
-          }
+        for (let d = -40; d <= 40; d += 10) {
+          const x = cx + (d / 40) * (tapeW * 0.5);
+          ctx.beginPath(); ctx.moveTo(x, hdgY); ctx.lineTo(x, hdgY + (d === 0 ? -9 : 5)); ctx.stroke();
+          if (d !== 0) hudText(String(((hdg + d) % 360 + 360) % 360), x, hdgY - 7, PAL.mid, 8);
         }
-        ctx.fillStyle = 'rgba(0, 18, 5, 0.92)';
-        ctx.fillRect(cx - 24, hdgY - 25, 48, 22);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
-        ctx.strokeRect(cx - 24, hdgY - 25, 48, 22);
-        hudText(String(hdg).padStart(3, '0'), cx, hdgY - 10, PAL.hot, 11);
-        hudText('HDG MAG', cx, hdgY + 23, PAL.mid, 9);
+        ctx.beginPath(); ctx.arc(cx, hdgY + 26, 20, 0, Math.PI * 2); ctx.stroke();
+        hudText(String(hdg).padStart(3, '0'), cx, hdgY + 29, PAL.hot, 9.5);
 
-        // Top-right RDR 10NM radar scope with rotating sweep
-        const rdrR = 31, rdrCx = w - rdrR - 18, rdrCy = 104;
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.5;
+        // Portrait VR side cards: MAP + GUN/MSL/FLR + G/THRUST (left)
+        const cardW = Math.min(112, w * 0.3), lx = 18;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.1;
+        ctx.strokeRect(lx, 84, cardW, 48);
+        hudText('MAP', lx + 6, 95, PAL.mid, 7.5, 'left');
         ctx.beginPath();
-        ctx.arc(rdrCx, rdrCy, rdrR, 0, Math.PI * 2);
-        ctx.arc(rdrCx, rdrCy, rdrR * 0.55, 0, Math.PI * 2);
-        ctx.moveTo(rdrCx - rdrR, rdrCy); ctx.lineTo(rdrCx + rdrR, rdrCy);
-        ctx.moveTo(rdrCx, rdrCy - rdrR); ctx.lineTo(rdrCx, rdrCy + rdrR);
+        ctx.moveTo(lx + 10, 122); ctx.lineTo(lx + 38, 111); ctx.lineTo(lx + 68, 119); ctx.lineTo(lx + cardW - 10, 106);
         ctx.stroke();
-        const sweepAng = (now * 0.0022) % (Math.PI * 2);
-        ctx.fillStyle = 'rgba(57, 255, 20, 0.16)';
-        ctx.beginPath();
-        ctx.moveTo(rdrCx, rdrCy);
-        ctx.arc(rdrCx, rdrCy, rdrR, sweepAng - 0.45, sweepAng);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = PAL.hot;
-        ctx.beginPath(); ctx.arc(rdrCx + 10, rdrCy - 8, 2.3, 0, Math.PI * 2); ctx.fill();
-        hudText('N', rdrCx - rdrR + 4, rdrCy - rdrR + 6, PAL.crt, 8.5);
-        hudText('RDR 10NM', rdrCx, rdrCy + rdrR + 13, PAL.mid, 8.5);
 
-        // Bank arc around center
-        const arcR = Math.min(w * 0.36, 138);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(cx, cy, arcR, -Math.PI * 0.8, -Math.PI * 0.2); ctx.stroke();
-        for (const deg of [-45, -30, -20, -15, -10, 0, 10, 15, 20, 30, 45]) {
-          const rad = ((deg - 90) * Math.PI) / 180;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(rad) * (arcR - 8), cy + Math.sin(rad) * (arcR - 8));
-          ctx.lineTo(cx + Math.cos(rad) * arcR, cy + Math.sin(rad) * arcR);
-          ctx.stroke();
+        ctx.strokeRect(lx, 142, cardW, 48);
+        hudText('GUN', lx + 6, 155, PAL.crt, 8, 'left'); hudText('420', lx + cardW - 8, 155, PAL.bright, 8, 'right');
+        hudText('MSL', lx + 6, 169, PAL.crt, 8, 'left'); hudText('02', lx + cardW - 8, 169, PAL.bright, 8, 'right');
+        hudText('FLR', lx + 6, 183, PAL.crt, 8, 'left'); hudText('06', lx + cardW - 8, 183, PAL.bright, 8, 'right');
+
+        ctx.strokeRect(lx, 198, cardW, 38);
+        hudText(`G ${(1 + Math.abs(phys.roll) * 0.015).toFixed(1)}`, lx + 6, 211, PAL.crt, 8, 'left');
+        ctx.fillStyle = PAL.crt; ctx.fillRect(lx + 6, 218, clamp(spdKts / 2.6, 16, cardW - 12), 5);
+
+        // Portrait VR right cards: FLT · LINK + ALERTS + ALT tape
+        const rx = w - cardW - 18;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.1;
+        ctx.strokeRect(rx, 84, cardW, 46);
+        hudText('FLT', rx + 6, 96, PAL.crt, 8, 'left'); hudText('LINK', rx + cardW - 8, 96, PAL.bright, 7.5, 'right');
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath(); ctx.arc(rx + 12, 106 + i * 7, 2.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillRect(rx + 22, 104 + i * 7, 46, 3);
         }
-        ctx.fillStyle = PAL.crt;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - arcR + 1); ctx.lineTo(cx - 5, cy - arcR - 8); ctx.lineTo(cx + 5, cy - arcR - 8);
-        ctx.closePath(); ctx.fill();
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate((phys.roll * Math.PI) / 180);
-        ctx.strokeStyle = PAL.bright; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(0, -arcR + 4); ctx.lineTo(-6, -arcR + 15); ctx.lineTo(6, -arcR + 15); ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
 
-        // Left PIT ladder (airspeed-linked) + right TRN ladder (altitude-linked, max 100)
-        const scaleTop = cy - 92, scaleBot = cy + 92, scaleH = scaleBot - scaleTop;
-        const pitX = 24, trnX = w - 24;
-        hudText('PIT', pitX, scaleTop - 16, PAL.mid, 9);
-        hudText('TRN', trnX, scaleTop - 16, PAL.mid, 9);
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(pitX, scaleTop); ctx.lineTo(pitX, scaleBot);
-        ctx.moveTo(trnX, scaleTop); ctx.lineTo(trnX, scaleBot);
-        ctx.stroke();
-        for (let i = -5; i <= 5; i++) {
-          const y = cy + (i / 5) * (scaleH * 0.46);
-          ctx.beginPath();
-          ctx.moveTo(pitX, y); ctx.lineTo(pitX + (i % 2 === 0 ? 8 : 4), y);
-          ctx.moveTo(trnX, y); ctx.lineTo(trnX - (i % 2 === 0 ? 8 : 4), y);
-          ctx.stroke();
-          if (i % 2 === 0) {
-            hudText(String(spdKts - i * 10), pitX + 12, y + 3.5, PAL.mid, 8.5, 'left');
-            hudText(String(clamp(altVal - i * 10, 0, flight.altMax)), trnX - 12, y + 3.5, PAL.mid, 8.5, 'right');
-          }
-        }
-        ctx.fillStyle = 'rgba(0, 18, 5, 0.92)';
-        ctx.fillRect(pitX - 16, cy - 11, 44, 22);
-        ctx.fillRect(trnX - 28, cy - 11, 44, 22);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.5;
-        ctx.strokeRect(pitX - 16, cy - 11, 44, 22);
-        ctx.strokeRect(trnX - 28, cy - 11, 44, 22);
-        hudText(`${spdKts}`, pitX + 6, cy + 4, PAL.hot, 10);
-        hudText(`${altVal}`, trnX - 6, cy + 4, PAL.hot, 10);
+        ctx.strokeRect(rx, 138, cardW, 44);
+        hudText('ALERTS', rx + 6, 149, PAL.mid, 7.5, 'left');
+        hudText(weaponMode === 'FOX1' ? 'LOCK HOT' : 'NOMINAL', rx + 6, 163, PAL.crt, 7.5, 'left');
+        hudText('NAV OK', rx + 6, 175, PAL.mid, 7.5, 'left');
 
-        // Rotating dashed/hooked pitch ladder (-180..180) + FPV inside reticle
-        const pitchPx = phys.pitch * 3.2;
+        // Compact speed bar (left) + altitude tape (right, max 100)
+        const barTop = cy - 68, barH = 136;
+        const spX = 24;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.2;
+        ctx.strokeRect(spX, barTop, 16, barH);
+        const spFill = clamp(spdKts / 250, 0, 1) * barH;
+        ctx.fillStyle = PAL.crt; ctx.fillRect(spX + 2, barTop + barH - spFill, 12, spFill);
+        hudText(String(spdKts), spX + 8, barTop + barH + 18, PAL.hot, 10);
+
+        const alX = w - 40;
+        ctx.strokeRect(alX, barTop, 16, barH);
+        const alFill = clamp(altVal / flight.altMax, 0, 1) * barH;
+        ctx.fillStyle = PAL.crt; ctx.fillRect(alX + 2, barTop + barH - alFill, 12, alFill);
+        hudText(String(altVal), alX + 8, barTop - 8, PAL.hot, 10);
+
+        // Rotating dashed/hooked pitch ladder (-180..180) + TRK/TGT + Y FPV
+        const pitchPx = phys.pitch * 3.1;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((phys.roll * Math.PI) / 180);
@@ -621,45 +581,71 @@
           const rung = baseRung + offset;
           if (rung === 0) continue;
           const ry = pitchPx - rung * 4.8;
-          if (Math.abs(ry) > arcR - 18) continue;
+          if (Math.abs(ry) > h * 0.34) continue;
           const major = Math.abs(rung) % 10 === 0;
           ctx.save();
-          ctx.setLineDash(major ? [7, 5] : [4, 4]);
+          ctx.setLineDash(major ? [] : [5, 4]);
           ctx.strokeStyle = major ? PAL.crt : PAL.mid;
           ctx.lineWidth = major ? 1.5 : 1.1;
           ctx.beginPath();
-          ctx.moveTo(-84, ry); ctx.lineTo(-30, ry);
-          ctx.moveTo(30, ry); ctx.lineTo(84, ry);
+          ctx.moveTo(-104, ry); ctx.lineTo(-34, ry);
+          ctx.moveTo(34, ry); ctx.lineTo(104, ry);
           ctx.stroke();
           ctx.restore();
           ctx.beginPath();
-          ctx.moveTo(-30, ry); ctx.lineTo(-30, ry + (rung > 0 ? 7 : -7));
-          ctx.moveTo(30, ry); ctx.lineTo(30, ry + (rung > 0 ? 7 : -7));
+          ctx.moveTo(-34, ry); ctx.lineTo(-34, ry + (rung > 0 ? 7 : -7));
+          ctx.moveTo(34, ry); ctx.lineTo(34, ry + (rung > 0 ? 7 : -7));
           ctx.stroke();
-          hudText(String(rung), -94, ry + 3.5, PAL.bright, 9, 'right');
-          hudText(String(rung), 94, ry + 3.5, PAL.bright, 9, 'left');
+          if (major) {
+            hudText(String(rung), -114, ry + 3.5, PAL.bright, 8.5, 'right');
+            hudText(String(rung), 114, ry + 3.5, PAL.bright, 8.5, 'left');
+          }
         }
 
-        // Reticle crosshairs + FPV flight-path vector inside
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.9;
+        // TRK / TGT brackets + horizon bar + dashed reticle + Y FPV
+        hudText('TRK', -58, -22, PAL.mid, 8.5);
+        hudText('TGT', 58, -22, PAL.mid, 8.5);
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(-54, 0); ctx.lineTo(-22, 0);
-        ctx.moveTo(22, 0); ctx.lineTo(54, 0);
-        ctx.moveTo(0, -54); ctx.lineTo(0, -22);
-        ctx.moveTo(0, 22); ctx.lineTo(0, 54);
-        ctx.arc(0, 0, 32, -Math.PI * 0.36, Math.PI * 0.36);
-        ctx.arc(0, 0, 32, Math.PI * 0.64, Math.PI * 1.36);
+        ctx.moveTo(-124, 0); ctx.lineTo(-26, 0);
+        ctx.moveTo(26, 0); ctx.lineTo(124, 0);
         ctx.stroke();
 
-        // FPV circle + wings + tail
-        ctx.strokeStyle = PAL.bright; ctx.lineWidth = 2.0;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        // Y flight-path vector inside ring
+        ctx.strokeStyle = PAL.hot; ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.arc(0, 0, 8, 0, Math.PI * 2);
-        ctx.moveTo(-22, 0); ctx.lineTo(-8, 0);
-        ctx.moveTo(8, 0); ctx.lineTo(22, 0);
-        ctx.moveTo(0, -16); ctx.lineTo(0, -8);
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.moveTo(0, 0); ctx.lineTo(0, 9);
+        ctx.moveTo(0, 0); ctx.lineTo(-7, -6);
+        ctx.moveTo(0, 0); ctx.lineTo(7, -6);
         ctx.stroke();
         ctx.restore();
+
+        // Bottom-right polar radar + sweep
+        const rdrR = 34, rdrCx = w - rdrR - 22, rdrCy = h - 184;
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(rdrCx, rdrCy, rdrR, 0, Math.PI * 2);
+        ctx.arc(rdrCx, rdrCy, rdrR * 0.52, 0, Math.PI * 2);
+        ctx.moveTo(rdrCx - rdrR, rdrCy); ctx.lineTo(rdrCx + rdrR, rdrCy);
+        ctx.moveTo(rdrCx, rdrCy - rdrR); ctx.lineTo(rdrCx, rdrCy + rdrR);
+        ctx.stroke();
+        const sweepAng = (now * 0.0022) % (Math.PI * 2);
+        ctx.fillStyle = 'rgba(57, 255, 20, 0.16)';
+        ctx.beginPath(); ctx.moveTo(rdrCx, rdrCy); ctx.arc(rdrCx, rdrCy, rdrR, sweepAng - 0.45, sweepAng); ctx.closePath(); ctx.fill();
+
+        // Bottom VR telemetry strip (V/S | HDG | FUEL)
+        const stripW = Math.min(220, w * 0.62), stripX = cx - stripW * 0.5, stripY = h - 134;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.2;
+        ctx.strokeRect(stripX, stripY, stripW, 24);
+        hudText(`V/S ${vsRate >= 0 ? '+' : ''}${vsRate}`, stripX + stripW * 0.18, stripY + 15, PAL.bright, 8.5);
+        hudText(`HDG ${String(hdg).padStart(3, '0')}`, stripX + stripW * 0.5, stripY + 15, PAL.crt, 8.5);
+        hudText(`FUEL ${flight.fuel}%`, stripX + stripW * 0.83, stripY + 15, PAL.bright, 8.5);
 
         // Stationary target diamond + gun lead + flashing FOX 1
         const flashOn = Math.floor(now / 170) % 2 === 0;
@@ -669,8 +655,8 @@
         const leadColor = weaponMode === 'GUN' ? PAL.lock : PAL.bright;
 
         const tx = target.x * w, ty = target.y * h;
-        const box = target.locked ? 42 : 32;
-        ctx.strokeStyle = diamondColor; ctx.lineWidth = target.locked ? 2.4 : 1.8;
+        const box = target.locked ? 40 : 30;
+        ctx.strokeStyle = diamondColor; ctx.lineWidth = target.locked ? 2.2 : 1.7;
         ctx.beginPath();
         ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
         ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
@@ -678,24 +664,24 @@
 
         const dirX = cx - tx, dirY = cy - ty;
         const dist = Math.hypot(dirX, dirY) || 1;
-        const leadLen = Math.min(54, dist * 0.35);
-        const leadX = clamp(tx + (dirX / dist) * leadLen, 22, w - 22);
-        const leadY = clamp(ty + (dirY / dist) * leadLen, 72, h - 180);
+        const leadLen = Math.min(50, dist * 0.35);
+        const leadX = clamp(tx + (dirX / dist) * leadLen, 26, w - 26);
+        const leadY = clamp(ty + (dirY / dist) * leadLen, 84, h - 160);
 
         ctx.save();
-        ctx.setLineDash([6, 4]);
-        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(leadX, leadY, 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(leadX, leadY, 5.5, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        hudText('BANDIT', tx, ty - box - 7, diamondColor, 10.5);
+        hudText('BANDIT', tx, ty - box - 6, diamondColor, 10);
         if (target.locked) {
           const cue = weaponMode === 'FOX1'
             ? (flashOn ? `FOX 1 · ${Math.round(target.acq)}%` : `LOCK · ${Math.round(target.acq)}%`)
             : `GUN LEAD · ${Math.round(target.acq)}%`;
-          hudText(cue, tx, ty + box + 16, diamondColor, 10.5);
+          hudText(cue, tx, ty + box + 15, diamondColor, 10);
         }
 
         frames++;
