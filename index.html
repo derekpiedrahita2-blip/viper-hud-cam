@@ -39,12 +39,12 @@
     .bottom-dock { display: flex; flex-direction: column; gap: 5px; pointer-events: auto; }
     .telemetry-row {
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      font-size: 9.5px; letter-spacing: 0.06em; pointer-events: none;
+      font-size: 9px; letter-spacing: 0.05em; pointer-events: none;
       text-shadow: 0 1px 0 #000;
     }
     .center-tag {
       border: 1.4px solid var(--green); background: var(--panel);
-      padding: 3px 14px; font-weight: 700; font-size: 10.5px; letter-spacing: 0.12em;
+      padding: 3px 12px; font-weight: 700; font-size: 10px; letter-spacing: 0.11em;
     }
     .center-tag.lock { color: var(--green-lock); border-color: var(--green-lock); }
     .center-tag.hot { color: var(--green-hot); border-color: var(--green-hot); }
@@ -187,20 +187,18 @@
       let w = innerWidth, h = innerHeight, dpr = 1;
       let stream = null, devices = [], lensIdx = -1, lensLabel = 'REAR';
       let snapImg = null, viewMode = 'STANDBY';
-      let weaponMode = 'GUN'; // 'GUN' | 'FOX1'
+      let weaponMode = 'GUN';
 
       let rawAlpha = 30, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let hasGyro = false;
 
-      // Second-order spring-damper FPV physics
       const phys = {
         pitch: 0, pitchVel: 0,
         roll: 0, rollVel: 0,
         hdg: 30, hdgVel: 0,
       };
 
-      // Calibration baseline: 170 KTS airspeed, altitude capped at 100
       const flight = {
         calSpeedKts: 170,
         calAlt: 60,
@@ -212,7 +210,6 @@
         baro: '29.92',
       };
 
-      // Stationary target diamond (never drifts on its own)
       const target = {
         x: 0.5,
         y: 0.49,
@@ -435,7 +432,6 @@
       });
 
       function stepPhysics(dt) {
-        // Unlocked beyond +/-100 so the ladder and pitch can travel past both ends
         const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.0), -180, 180);
         const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 1.6), -180, 180);
         const goalHdg = (((hasGyro ? rawAlpha : 30) - zeroAlpha) % 360 + 360) % 360;
@@ -496,8 +492,6 @@
         const cx = w * 0.5, cy = h * 0.49;
         const hdg = Math.round(phys.hdg);
 
-        // Pointing down (+pitch) -> higher airspeed, lower altitude
-        // Pointing up (-pitch) -> lower airspeed, higher altitude (capped at 100)
         const spdKts = clamp(Math.round(flight.calSpeedKts + phys.pitch * 1.4), 0, 999);
         const altVal = clamp(Math.round(flight.calAlt - phys.pitch * 1.1), 0, flight.altMax);
         const vsRate = Math.round(-phys.pitchVel * 18);
@@ -537,8 +531,10 @@
         ctx.stroke();
         ctx.restore();
 
-        // Rotating horizon & pitch ladder (-130 to +130, step 5, no line through labels)
+        // Extended pitch ladder (-130 to +130, step 5) with longer rungs
         const pitchPx = phys.pitch * 3.4;
+        const innerGap = Math.min(34, w * 0.085);
+        const outerSpan = Math.min(156, w * 0.41);
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((phys.roll * Math.PI) / 180);
@@ -559,30 +555,30 @@
           if (Math.abs(ry) > h * 0.65) continue;
           const isMajor = Math.abs(rung) % 10 === 0;
           ctx.strokeStyle = isMajor ? PAL.crt : PAL.mid;
-          ctx.lineWidth = isMajor ? 1.8 : 1.2;
+          ctx.lineWidth = isMajor ? 2.1 : 1.5;
           ctx.beginPath();
           if (isMajor) {
-            ctx.moveTo(-102, ry); ctx.lineTo(-44, ry); ctx.lineTo(-44, ry + (rung > 0 ? 8 : -8));
-            ctx.moveTo(102, ry); ctx.lineTo(44, ry); ctx.lineTo(44, ry + (rung > 0 ? 8 : -8));
+            // Long hooked ladder bars like the reference PFD
+            ctx.moveTo(-outerSpan, ry); ctx.lineTo(-innerGap, ry); ctx.lineTo(-innerGap, ry + (rung > 0 ? 9 : -9));
+            ctx.moveTo(outerSpan, ry); ctx.lineTo(innerGap, ry); ctx.lineTo(innerGap, ry + (rung > 0 ? 9 : -9));
           } else {
-            ctx.moveTo(-76, ry); ctx.lineTo(-50, ry);
-            ctx.moveTo(76, ry); ctx.lineTo(50, ry);
+            // Extended intermediate bars matching the circled rungs
+            ctx.moveTo(-outerSpan * 0.88, ry); ctx.lineTo(-innerGap * 1.25, ry);
+            ctx.moveTo(outerSpan * 0.88, ry); ctx.lineTo(innerGap * 1.25, ry);
           }
           ctx.stroke();
           if (isMajor) {
-            hudText(String(rung), -120, ry + 4, PAL.bright, 10);
-            hudText(String(rung), 120, ry + 4, PAL.bright, 10);
+            hudText(String(rung), -outerSpan - 16, ry + 4, PAL.bright, 10.5);
+            hudText(String(rung), outerSpan + 16, ry + 4, PAL.bright, 10.5);
           }
         }
 
-        // Dashed FPV / glideslope reference line moving with pitch
         ctx.save();
         ctx.setLineDash([7, 7]);
         ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(-130, pitchPx + 38); ctx.lineTo(130, pitchPx + 22); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-140, pitchPx + 38); ctx.lineTo(140, pitchPx + 22); ctx.stroke();
         ctx.restore();
 
-        // Fixed center aircraft W-chevron + FPV ring
         ctx.strokeStyle = PAL.bright; ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(-48, 0); ctx.lineTo(-14, 0); ctx.lineTo(0, 11); ctx.lineTo(14, 0); ctx.lineTo(48, 0);
@@ -590,8 +586,8 @@
         ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        // Left airspeed tape (moves with pitch inside clipped frame) + locked box readout
-        const tapeTop = 78, tapeBot = h - 148, tapeH = Math.max(140, tapeBot - tapeTop);
+        // Left airspeed tape (0-100) + locked box readout
+        const tapeTop = 78, tapeBot = h - 164, tapeH = Math.max(140, tapeBot - tapeTop);
         const leftX = 16;
         hudText(String(spdKts), leftX + 26, tapeTop - 10, PAL.bright, 18);
 
@@ -617,12 +613,12 @@
         ctx.strokeRect(leftX - 8, cy - 17, 56, 34);
         hudText(String(spdKts).padStart(3, '0'), leftX + 20, cy + 6, PAL.hot, 15);
 
-        hudText('GS', leftX + 76, tapeBot - 16, PAL.mid, 11, 'left');
-        hudText(String(flight.gs), leftX + 76, tapeBot - 2, PAL.crt, 12, 'left');
-        hudText(`HDG ${hdg}`, leftX + 6, tapeBot + 24, PAL.bright, 11, 'left');
-        hudText(`CRS ${flight.crs}`, leftX + 6, tapeBot + 40, PAL.bright, 11, 'left');
+        hudText('GS', leftX + 68, tapeBot - 22, PAL.mid, 10.5, 'left');
+        hudText(String(flight.gs), leftX + 68, tapeBot - 8, PAL.crt, 11.5, 'left');
+        hudText(`HDG ${hdg}`, leftX + 4, tapeBot + 16, PAL.bright, 10, 'left');
+        hudText(`CRS ${flight.crs}`, leftX + 4, tapeBot + 30, PAL.bright, 10, 'left');
 
-        // Right altitude tape (moves with pitch inside clipped frame, capped at 100) + locked box
+        // Right altitude tape (capped at 100) + locked box readout
         const rightX = w - 16;
         hudText(String(altVal), rightX - 26, tapeTop - 10, PAL.bright, 18);
 
@@ -648,15 +644,15 @@
         ctx.strokeRect(rightX - 48, cy - 17, 56, 34);
         hudText(String(altVal).padStart(3, '0'), rightX - 20, cy + 6, PAL.hot, 15);
 
-        hudText(`${vsRate} vs`, rightX - 42, tapeBot + 24, PAL.bright, 12, 'right');
-        hudText(flight.baro, rightX - 6, tapeBot + 24, PAL.bright, 12, 'right');
-        hudText('MENU', rightX - 6, tapeBot + 46, PAL.crt, 12, 'right');
+        hudText(`${vsRate} vs`, rightX - 46, tapeBot + 16, PAL.bright, 10.5, 'right');
+        hudText(flight.baro, rightX - 4, tapeBot + 16, PAL.bright, 10.5, 'right');
+        hudText('MENU', rightX - 4, tapeBot + 32, PAL.crt, 10.5, 'right');
 
         // Bottom compass rose + ILS1 / DME
-        const roseCx = cx, roseCy = h - 134, roseR = 46;
-        hudText(flight.fix, cx - 72, roseCy - 26, PAL.bright, 12, 'left');
-        hudText(`DME ${flight.dme.toFixed(1)}`, cx - 72, roseCy - 6, PAL.crt, 12, 'left');
-        hudText('ILS1', cx - 72, roseCy + 16, PAL.bright, 14, 'left');
+        const roseCx = cx, roseCy = h - 144, roseR = 42;
+        hudText(flight.fix, cx - 76, roseCy - 24, PAL.bright, 11, 'left');
+        hudText(`DME ${flight.dme.toFixed(1)}`, cx - 76, roseCy - 6, PAL.crt, 11, 'left');
+        hudText('ILS1', cx - 76, roseCy + 14, PAL.bright, 13, 'left');
 
         ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(roseCx, roseCy, roseR, 0, Math.PI * 2); ctx.stroke();
@@ -668,7 +664,7 @@
           ctx.lineTo(roseCx + Math.cos(rad) * roseR, roseCy + Math.sin(rad) * roseR);
           ctx.stroke();
         }
-        hudText('N', roseCx, roseCy - roseR + 18, PAL.hot, 11);
+        hudText('N', roseCx, roseCy - roseR + 16, PAL.hot, 10.5);
 
         // Stationary target diamond + gun lead vector + flashing FOX 1
         const flashOn = Math.floor(now / 170) % 2 === 0;
@@ -689,7 +685,7 @@
         const dist = Math.hypot(dirX, dirY) || 1;
         const leadLen = Math.min(56, dist * 0.35);
         const leadX = clamp(tx + (dirX / dist) * leadLen, 20, w - 20);
-        const leadY = clamp(ty + (dirY / dist) * leadLen, 60, h - 140);
+        const leadY = clamp(ty + (dirY / dist) * leadLen, 60, h - 150);
 
         ctx.save();
         ctx.setLineDash([6, 4]);
