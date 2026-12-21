@@ -8,11 +8,11 @@
     :root {
       --bg: #000;
       --green: #39ff14;
-      --green-dim: rgba(57, 255, 20, 0.42);
-      --green-soft: rgba(57, 255, 20, 0.14);
+      --green-dim: rgba(57, 255, 20, 0.52);
+      --green-soft: rgba(57, 255, 20, 0.16);
       --amber: #ffb000;
       --red: #ff2a2a;
-      --panel: rgba(0, 0, 0, 0.68);
+      --panel: rgba(0, 0, 0, 0.74);
       --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -30,17 +30,17 @@
       padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     }
     .top-strip { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .chip-col { display: flex; flex-direction: column; gap: 4px; font-size: 11px; letter-spacing: 0.05em; }
-    .chip { background: var(--panel); border: 1px solid var(--green-dim); padding: 4px 7px; white-space: nowrap; }
+    .chip-col { display: flex; flex-direction: column; gap: 4px; font-size: 12px; letter-spacing: 0.05em; }
+    .chip { background: var(--panel); border: 1px solid var(--green-dim); padding: 5px 8px; white-space: nowrap; }
     .chip.lock { color: var(--amber); border-color: var(--amber); }
     .chip.hot { color: var(--red); border-color: var(--red); }
 
     .bottom-dock { display: flex; flex-direction: column; gap: 7px; pointer-events: auto; }
     .telemetry-row {
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      font-size: 10px; letter-spacing: 0.05em; pointer-events: none;
+      font-size: 11px; letter-spacing: 0.05em; pointer-events: none;
     }
-    .center-tag { border: 1px solid var(--green); background: var(--panel); padding: 4px 12px; font-weight: 700; font-size: 11px; }
+    .center-tag { border: 1.5px solid var(--green); background: var(--panel); padding: 5px 14px; font-weight: 700; font-size: 12px; }
     .center-tag.lock { color: var(--amber); border-color: var(--amber); }
     .center-tag.hot { color: var(--red); border-color: var(--red); }
 
@@ -48,17 +48,17 @@
     .deck-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
     button, label.btn {
       display: flex; align-items: center; justify-content: center;
-      min-height: 36px; padding: 6px 4px;
+      min-height: 38px; padding: 6px 4px;
       background: var(--panel); color: var(--green);
-      border: 1px solid var(--green-dim); font: 600 10px/1 var(--font);
+      border: 1px solid var(--green-dim); font: 700 10px/1 var(--font);
       letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
     }
     button.active, label.btn.active { border-color: var(--green); background: var(--green-soft); }
     button.lock { color: var(--amber); border-color: var(--amber); }
     button.hot { color: var(--red); border-color: var(--red); }
     .shutter {
-      width: 64px; height: 64px; border-radius: 50%;
-      border: 3px solid var(--green); background: rgba(0, 0, 0, 0.55); position: relative;
+      width: 66px; height: 66px; border-radius: 50%;
+      border: 3px solid var(--green); background: rgba(0, 0, 0, 0.6); position: relative;
     }
     .shutter::after {
       content: ""; position: absolute; inset: 8px; border-radius: 50%;
@@ -84,7 +84,7 @@
       </div>
       <div class="chip-col" style="align-items:flex-end;">
         <div class="chip" id="fpsChip">60 FPS</div>
-        <div class="chip" id="modeChip">LIVE</div>
+        <div class="chip" id="modeChip">STANDBY</div>
       </div>
     </div>
 
@@ -102,7 +102,7 @@
       </div>
 
       <div class="action-row">
-        <button id="liveBtn" type="button" class="active">LIVE CAM</button>
+        <button id="liveBtn" type="button">LIVE CAM</button>
         <button id="wpnBtn" type="button">WPN: GUN</button>
         <button id="lockBtn" type="button">LOCK TGT</button>
         <label class="btn" for="snapInput">SNAP HUD</label>
@@ -126,7 +126,8 @@
       }
 
       const canvas = document.getElementById('hud');
-      const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+      // Avoid desynchronized: true so Samsung/Chrome compositing does not flicker the HUD
+      const ctx = canvas.getContext('2d', { alpha: false });
       const offStatic = document.createElement('canvas');
       const sctx = offStatic.getContext('2d');
       const video = document.getElementById('cam');
@@ -152,16 +153,15 @@
 
       let w = innerWidth, h = innerHeight, dpr = 1;
       let stream = null, devices = [], lensIdx = -1, lensLabel = 'REAR';
-      let snapImg = null, viewMode = 'LIVE';
+      let snapImg = null, viewMode = 'STANDBY';
       let weaponMode = 'GUN'; // 'GUN' | 'FOX1'
 
-      // Heavily damped orientation state so rolling never snaps upside down
+      // Heavy damping + deadband so rolling stays calm and never flips upside down
       let rawAlpha = 45, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let smoothPitch = 0, smoothRoll = 0, smoothHdg = 45;
       let hasGyro = false;
 
-      // Screen-space target state (normalized 0..1)
       const target = {
         x: 0.5, y: 0.48,
         vx: 0, vy: 0,
@@ -202,16 +202,16 @@
         sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         sctx.clearRect(0, 0, w, h);
 
-        const rx = w - 58, ry = 104, rr = 38;
-        sctx.fillStyle = 'rgba(0, 18, 0, 0.55)';
-        sctx.strokeStyle = 'rgba(57, 255, 20, 0.72)';
-        sctx.lineWidth = 1.4;
+        const rx = w - 66, ry = 114, rr = 46;
+        sctx.fillStyle = 'rgba(0, 18, 0, 0.62)';
+        sctx.strokeStyle = '#39ff14';
+        sctx.lineWidth = 2;
         sctx.beginPath();
         sctx.arc(rx, ry, rr, 0, Math.PI * 2);
         sctx.fill(); sctx.stroke();
 
-        sctx.strokeStyle = 'rgba(57, 255, 20, 0.28)';
-        sctx.lineWidth = 1;
+        sctx.strokeStyle = 'rgba(57, 255, 20, 0.36)';
+        sctx.lineWidth = 1.2;
         sctx.beginPath();
         sctx.arc(rx, ry, rr * 0.5, 0, Math.PI * 2);
         sctx.moveTo(rx - rr, ry); sctx.lineTo(rx + rr, ry);
@@ -219,9 +219,9 @@
         sctx.stroke();
 
         sctx.fillStyle = '#39ff14';
-        sctx.font = '600 9px monospace';
+        sctx.font = '700 10px monospace';
         sctx.textAlign = 'center';
-        sctx.fillText('RDR 10NM', rx, ry + rr + 13);
+        sctx.fillText('RDR 10NM', rx, ry + rr + 14);
       }
 
       function resize() {
@@ -237,6 +237,7 @@
       resize();
 
       function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function deadband(v, dz) { return Math.abs(v) < dz ? 0 : v - Math.sign(v) * dz; }
 
       addEventListener('deviceorientation', (e) => {
         if (e.alpha == null && e.beta == null && e.gamma == null) return;
@@ -268,20 +269,12 @@
         }
         try {
           return await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { exact: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
+            video: { facingMode: { exact: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
             audio: false,
           });
         } catch (_) {
           return navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
             audio: false,
           });
         }
@@ -330,14 +323,12 @@
 
       let autoArmed = false;
       function tryAutoArm() {
-        if (autoArmed || viewMode !== 'LIVE' || stream) return;
+        if (autoArmed || stream) return;
         autoArmed = true;
         armCamera(null);
       }
       addEventListener('load', () => setTimeout(tryAutoArm, 250), { once: true });
-      addEventListener('pointerdown', tryAutoArm, { once: true });
 
-      // Tap anywhere on the HUD to place/lock the diamond onto a friend
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
         target.goalX = clamp((e.clientX - rect.left) / rect.width, 0.1, 0.9);
@@ -385,7 +376,7 @@
       ui.live.addEventListener('click', () => {
         if (viewMode === 'LIVE') {
           stopStream();
-          viewMode = snapImg ? 'SNAP' : 'GRID';
+          viewMode = snapImg ? 'SNAP' : 'STANDBY';
           ui.mode.textContent = viewMode;
           ui.cam.textContent = 'CAM: STOPPED';
           ui.live.classList.remove('active');
@@ -480,6 +471,18 @@
         ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
       }
 
+      function drawHudText(text, x, y, color, size = 12, align = 'center') {
+        ctx.save();
+        ctx.font = `700 ${size}px monospace`;
+        ctx.textAlign = align;
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
       let frames = 0, fps = 60, lastFps = performance.now();
 
       function drawFrame(now) {
@@ -504,59 +507,77 @@
         ctx.drawImage(offStatic, 0, 0, w, h);
 
         // Radar sweep + target blip
-        const rx = w - 58, ry = 104, rr = 38;
+        const rx = w - 66, ry = 114, rr = 46;
         const sweep = (now * 0.0024) % (Math.PI * 2);
-        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sweep) * rr, ry + Math.sin(sweep) * rr); ctx.stroke();
 
         const diamondColor = !target.locked ? '#39ff14' : (weaponMode === 'FOX1' ? '#ff2a2a' : '#ffb000');
         ctx.fillStyle = diamondColor;
-        ctx.fillRect(rx + (target.x - 0.5) * rr * 1.6 - 2.5, ry + (target.y - 0.5) * rr * 1.6 - 2.5, 5, 5);
+        ctx.fillRect(rx + (target.x - 0.5) * rr * 1.6 - 3, ry + (target.y - 0.5) * rr * 1.6 - 3, 6, 6);
 
-        // Damped gyro with roll clamp (prevents instant upside-down flip)
-        const targetPitch = clamp(hasGyro ? (rawBeta - zeroBeta) : 0, -45, 45);
-        const targetRoll = clamp(hasGyro ? (rawGamma - zeroGamma) : 0, -55, 55);
-        const targetHdg = (((hasGyro ? rawAlpha : 45) - zeroAlpha) % 360 + 360) % 360;
-        smoothPitch += (targetPitch - smoothPitch) * 0.08;
-        smoothRoll += (targetRoll - smoothRoll) * 0.07;
-        smoothHdg += (targetHdg - smoothHdg) * 0.08;
+        // Heavily damped gyro with deadband and roll clamp
+        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.5), -35, 35);
+        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 2.0), -42, 42);
+        const goalHdg = (((hasGyro ? rawAlpha : 45) - zeroAlpha) % 360 + 360) % 360;
+        smoothPitch += (goalPitch - smoothPitch) * 0.04;
+        smoothRoll += (goalRoll - smoothRoll) * 0.035;
+        smoothHdg += (goalHdg - smoothHdg) * 0.045;
 
-        // Heading tape
-        const tapeY = 58, tapeHalfW = Math.min(w * 0.34, 155);
-        ctx.strokeStyle = 'rgba(57, 255, 20, 0.72)'; ctx.lineWidth = 1.2;
+        // Larger heading tape
+        const tapeY = 64, tapeHalfW = Math.min(w * 0.42, 205);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(w / 2 - tapeHalfW, tapeY); ctx.lineTo(w / 2 + tapeHalfW, tapeY); ctx.stroke();
-        ctx.font = '600 10px monospace'; ctx.textAlign = 'center';
+        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(w / 2 - tapeHalfW, tapeY); ctx.lineTo(w / 2 + tapeHalfW, tapeY); ctx.stroke();
+
         const centerDeg = Math.round(smoothHdg);
         for (let d = -30; d <= 30; d += 10) {
           const x = w / 2 + (d / 30) * tapeHalfW;
           const val = ((centerDeg + d) % 360 + 360) % 360;
           const lbl = val === 0 ? 'N' : val === 90 ? 'E' : val === 180 ? 'S' : val === 270 ? 'W' : String(val).padStart(3, '0');
-          ctx.fillStyle = 'rgba(57, 255, 20, 0.85)';
-          ctx.fillText(lbl, x, tapeY - 12);
+          drawHudText(lbl, x, tapeY - 13, '#39ff14', 12);
         }
 
-        // Larger center Flight Path Vector / Reticle
+        // Larger center Flight Path Vector / Reticle (solid green halo)
         const cx = w / 2, cy = h * 0.49;
-        const r = Math.min(w, h) * 0.115;
+        const r = Math.min(w, h) * 0.142;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((smoothRoll * Math.PI) / 180);
-        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.moveTo(-r * 1.9, 0); ctx.lineTo(-r * 0.65, 0);
-        ctx.moveTo(r * 0.65, 0); ctx.lineTo(r * 1.9, 0);
-        ctx.moveTo(0, -r * 1.9); ctx.lineTo(0, -r * 0.65);
+
+        const drawReticlePath = () => {
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.moveTo(-r * 2.05, 0); ctx.lineTo(-r * 0.62, 0);
+          ctx.moveTo(r * 0.62, 0); ctx.lineTo(r * 2.05, 0);
+          ctx.moveTo(0, -r * 2.05); ctx.lineTo(0, -r * 0.62);
+        };
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.lineWidth = 5;
+        drawReticlePath();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#39ff14';
+        ctx.lineWidth = 2.6;
+        drawReticlePath();
         ctx.stroke();
         ctx.restore();
 
         // Target diamond + Nuclear Option-style gun prediction line + flashing FOX 1
         const tx = target.x * w, ty = target.y * h;
-        const box = target.locked ? 46 : 36;
+        const box = target.locked ? 54 : 42;
         const flashOn = Math.floor(now / 180) % 2 === 0;
 
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.82)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
+        ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
+        ctx.closePath(); ctx.stroke();
+
         ctx.strokeStyle = diamondColor;
-        ctx.lineWidth = target.locked ? 2.6 : 1.8;
+        ctx.lineWidth = target.locked ? 3 : 2.2;
         ctx.beginPath();
         ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
         ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
@@ -566,23 +587,20 @@
         const leadX = clamp(tx + target.vx * w * 0.42 + (cx - tx) * 0.14, 24, w - 24);
         const leadY = clamp(ty + target.vy * h * 0.42 + (cy - ty) * 0.14, 60, h - 140);
         ctx.save();
-        ctx.setLineDash([5, 5]);
+        ctx.setLineDash([6, 5]);
         ctx.strokeStyle = weaponMode === 'GUN' ? '#ffb000' : diamondColor;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(leadX, leadY, 7, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(leadX, leadY, 9, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        ctx.fillStyle = diamondColor;
-        ctx.font = '700 11px monospace'; ctx.textAlign = 'center';
-        ctx.fillText('BANDIT', tx, ty - box - 7);
+        drawHudText('BANDIT', tx, ty - box - 9, diamondColor, 13);
         if (target.locked) {
           const cue = weaponMode === 'FOX1'
             ? (flashOn ? `FOX 1 · ${target.acq}%` : `LOCK · ${target.acq}%`)
             : `GUN LEAD · ${target.acq}%`;
-          ctx.font = '700 12px monospace';
-          ctx.fillText(cue, tx, ty + box + 17);
+          drawHudText(cue, tx, ty + box + 20, diamondColor, 13);
         }
 
         frames++;
