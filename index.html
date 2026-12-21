@@ -8,11 +8,11 @@
     :root {
       --bg: #000;
       --green: #39ff14;
-      --green-dim: rgba(57, 255, 20, 0.52);
+      --green-dim: rgba(57, 255, 20, 0.56);
       --green-soft: rgba(57, 255, 20, 0.16);
       --amber: #ffb000;
       --red: #ff2a2a;
-      --panel: rgba(0, 0, 0, 0.74);
+      --panel: rgba(0, 0, 0, 0.78);
       --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -57,8 +57,8 @@
     button.lock { color: var(--amber); border-color: var(--amber); }
     button.hot { color: var(--red); border-color: var(--red); }
     .shutter {
-      width: 66px; height: 66px; border-radius: 50%;
-      border: 3px solid var(--green); background: rgba(0, 0, 0, 0.6); position: relative;
+      width: 68px; height: 68px; border-radius: 50%;
+      border: 3px solid var(--green); background: rgba(0, 0, 0, 0.62); position: relative;
     }
     .shutter::after {
       content: ""; position: absolute; inset: 8px; border-radius: 50%;
@@ -126,10 +126,7 @@
       }
 
       const canvas = document.getElementById('hud');
-      // Avoid desynchronized: true so Samsung/Chrome compositing does not flicker the HUD
       const ctx = canvas.getContext('2d', { alpha: false });
-      const offStatic = document.createElement('canvas');
-      const sctx = offStatic.getContext('2d');
       const video = document.getElementById('cam');
       const snapInput = document.getElementById('snapInput');
 
@@ -156,7 +153,6 @@
       let snapImg = null, viewMode = 'STANDBY';
       let weaponMode = 'GUN'; // 'GUN' | 'FOX1'
 
-      // Heavy damping + deadband so rolling stays calm and never flips upside down
       let rawAlpha = 45, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let smoothPitch = 0, smoothRoll = 0, smoothHdg = 45;
@@ -169,6 +165,8 @@
         locked: false,
         acq: 0,
         manualPin: false,
+        rangeNm: 6.4,
+        altK: 24,
         lastDetect: 0,
         lastTick: 0,
       };
@@ -196,34 +194,6 @@
         } catch (_) {}
       }
 
-      function rebuildStaticCache() {
-        offStatic.width = Math.max(1, Math.floor(w * dpr));
-        offStatic.height = Math.max(1, Math.floor(h * dpr));
-        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        sctx.clearRect(0, 0, w, h);
-
-        const rx = w - 66, ry = 114, rr = 46;
-        sctx.fillStyle = 'rgba(0, 18, 0, 0.62)';
-        sctx.strokeStyle = '#39ff14';
-        sctx.lineWidth = 2;
-        sctx.beginPath();
-        sctx.arc(rx, ry, rr, 0, Math.PI * 2);
-        sctx.fill(); sctx.stroke();
-
-        sctx.strokeStyle = 'rgba(57, 255, 20, 0.36)';
-        sctx.lineWidth = 1.2;
-        sctx.beginPath();
-        sctx.arc(rx, ry, rr * 0.5, 0, Math.PI * 2);
-        sctx.moveTo(rx - rr, ry); sctx.lineTo(rx + rr, ry);
-        sctx.moveTo(rx, ry - rr); sctx.lineTo(rx, ry + rr);
-        sctx.stroke();
-
-        sctx.fillStyle = '#39ff14';
-        sctx.font = '700 10px monospace';
-        sctx.textAlign = 'center';
-        sctx.fillText('RDR 10NM', rx, ry + rr + 14);
-      }
-
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         w = Math.max(1, innerWidth);
@@ -231,7 +201,6 @@
         canvas.width = Math.floor(w * dpr);
         canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        rebuildStaticCache();
       }
       addEventListener('resize', resize, { passive: true });
       resize();
@@ -335,7 +304,7 @@
         target.goalY = clamp((e.clientY - rect.top) / rect.height, 0.14, 0.82);
         target.manualPin = true;
         target.locked = true;
-        target.acq = Math.max(target.acq, 45);
+        target.acq = Math.max(target.acq, 50);
         syncLockUI();
         beep(weaponMode === 'FOX1' ? 1040 : 760, 0.07);
       });
@@ -475,11 +444,27 @@
         ctx.save();
         ctx.font = `700 ${size}px monospace`;
         ctx.textAlign = align;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
         ctx.strokeText(text, x, y);
         ctx.fillStyle = color;
         ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function strokeSolid(drawFn, color, width = 2.6, halo = 5.5) {
+        ctx.save();
+        ctx.beginPath();
+        drawFn();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.lineWidth = halo;
+        ctx.stroke();
+
+        ctx.beginPath();
+        drawFn();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
         ctx.restore();
       }
 
@@ -489,9 +474,10 @@
         stepVision(now);
         stepTracking(now);
 
+        const isLiveVideo = viewMode === 'LIVE' && video.readyState >= 2 && video.videoWidth;
         if (viewMode === 'SNAP' && snapImg) {
           drawCover(snapImg, snapImg.naturalWidth, snapImg.naturalHeight);
-        } else if (viewMode === 'LIVE' && video.readyState >= 2 && video.videoWidth) {
+        } else if (isLiveVideo) {
           const mirror = /front|user|face/i.test(lensLabel);
           if (mirror) {
             ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1);
@@ -500,107 +486,130 @@
           } else {
             drawCover(video, video.videoWidth, video.videoHeight);
           }
+          ctx.fillStyle = 'rgba(0, 10, 0, 0.14)';
+          ctx.fillRect(0, 0, w, h);
         } else {
-          ctx.fillStyle = '#020702'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0, 0, w, h);
         }
 
-        ctx.drawImage(offStatic, 0, 0, w, h);
+        // Corner brackets (PFD frame)
+        const pad = 12, len = 24, bottomY = h - 146;
+        strokeSolid(() => {
+          ctx.moveTo(pad, pad + len); ctx.lineTo(pad, pad); ctx.lineTo(pad + len, pad);
+          ctx.moveTo(w - pad - len, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + len);
+          ctx.moveTo(pad, bottomY - len); ctx.lineTo(pad, bottomY); ctx.lineTo(pad + len, bottomY);
+          ctx.moveTo(w - pad - len, bottomY); ctx.lineTo(w - pad, bottomY); ctx.lineTo(w - pad, bottomY - len);
+        }, 'rgba(57, 255, 20, 0.78)', 2.2, 4.5);
 
-        // Radar sweep + target blip
-        const rx = w - 66, ry = 114, rr = 46;
+        // Radar sweep (RDR 10NM)
+        const rx = w - 68, ry = 120, rr = 50;
         const sweep = (now * 0.0024) % (Math.PI * 2);
-        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sweep) * rr, ry + Math.sin(sweep) * rr); ctx.stroke();
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 18, 0, 0.68)';
+        ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        strokeSolid(() => {
+          ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+          ctx.moveTo(rx - rr, ry); ctx.lineTo(rx + rr, ry);
+          ctx.moveTo(rx, ry - rr); ctx.lineTo(rx, ry + rr);
+          ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(sweep) * rr, ry + Math.sin(sweep) * rr);
+        }, '#39ff14', 2, 4);
 
         const diamondColor = !target.locked ? '#39ff14' : (weaponMode === 'FOX1' ? '#ff2a2a' : '#ffb000');
         ctx.fillStyle = diamondColor;
-        ctx.fillRect(rx + (target.x - 0.5) * rr * 1.6 - 3, ry + (target.y - 0.5) * rr * 1.6 - 3, 6, 6);
+        ctx.fillRect(rx + (target.x - 0.5) * rr * 1.6 - 3.5, ry + (target.y - 0.5) * rr * 1.6 - 3.5, 7, 7);
+        drawHudText('RDR 10NM', rx, ry + rr + 15, '#39ff14', 11);
 
-        // Heavily damped gyro with deadband and roll clamp
-        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.5), -35, 35);
-        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 2.0), -42, 42);
+        // Damped gyro with deadband and roll clamp
+        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 2.0), -35, 35);
+        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 3.5), -38, 38);
         const goalHdg = (((hasGyro ? rawAlpha : 45) - zeroAlpha) % 360 + 360) % 360;
-        smoothPitch += (goalPitch - smoothPitch) * 0.04;
-        smoothRoll += (goalRoll - smoothRoll) * 0.035;
-        smoothHdg += (goalHdg - smoothHdg) * 0.045;
+        smoothPitch += (goalPitch - smoothPitch) * 0.032;
+        smoothRoll += (goalRoll - smoothRoll) * 0.025;
+        smoothHdg += (goalHdg - smoothHdg) * 0.038;
 
-        // Larger heading tape
-        const tapeY = 64, tapeHalfW = Math.min(w * 0.42, 205);
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(w / 2 - tapeHalfW, tapeY); ctx.lineTo(w / 2 + tapeHalfW, tapeY); ctx.stroke();
-        ctx.strokeStyle = '#39ff14'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(w / 2 - tapeHalfW, tapeY); ctx.lineTo(w / 2 + tapeHalfW, tapeY); ctx.stroke();
+        // Heading tape
+        const tapeY = 66, tapeHalfW = Math.min(w * 0.45, 225);
+        strokeSolid(() => {
+          ctx.moveTo(w / 2 - tapeHalfW, tapeY); ctx.lineTo(w / 2 + tapeHalfW, tapeY);
+        }, '#39ff14', 2.2, 4.5);
 
         const centerDeg = Math.round(smoothHdg);
         for (let d = -30; d <= 30; d += 10) {
           const x = w / 2 + (d / 30) * tapeHalfW;
           const val = ((centerDeg + d) % 360 + 360) % 360;
           const lbl = val === 0 ? 'N' : val === 90 ? 'E' : val === 180 ? 'S' : val === 270 ? 'W' : String(val).padStart(3, '0');
-          drawHudText(lbl, x, tapeY - 13, '#39ff14', 12);
+          drawHudText(lbl, x, tapeY - 14, '#39ff14', 12);
         }
+        drawHudText(`${String(centerDeg).padStart(3, '0')} HDG`, w / 2, tapeY + 22, '#39ff14', 12);
 
-        // Larger center Flight Path Vector / Reticle (solid green halo)
+        // Side PFD cues
+        drawHudText('G 1.0', 16, 134, '#39ff14', 12, 'left');
+        drawHudText(`PIT ${smoothPitch >= 0 ? '+' : ''}${Math.round(smoothPitch)}°`, 16, h * 0.52, '#39ff14', 12, 'left');
+        drawHudText('TRK', w - 16, 198, '#39ff14', 12, 'right');
+        drawHudText(String(target.altK).padStart(3, '0'), w - 16, h * 0.52, '#39ff14', 12, 'right');
+
+        // Pitch ladder + larger Flight Path Vector reticle
         const cx = w / 2, cy = h * 0.49;
-        const r = Math.min(w, h) * 0.142;
+        const r = Math.min(w, h) * 0.155;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((smoothRoll * Math.PI) / 180);
 
-        const drawReticlePath = () => {
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.moveTo(-r * 2.05, 0); ctx.lineTo(-r * 0.62, 0);
-          ctx.moveTo(r * 0.62, 0); ctx.lineTo(r * 2.05, 0);
-          ctx.moveTo(0, -r * 2.05); ctx.lineTo(0, -r * 0.62);
-        };
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.8)';
-        ctx.lineWidth = 5;
-        drawReticlePath();
-        ctx.stroke();
+        const pxDeg = 4.6;
+        for (let deg = -30; deg <= 30; deg += 10) {
+          if (deg === 0) continue;
+          const y = (deg - smoothPitch) * pxDeg;
+          if (Math.abs(y) > r * 1.95) continue;
+          strokeSolid(() => {
+            ctx.moveTo(-64, y); ctx.lineTo(-24, y);
+            ctx.moveTo(24, y); ctx.lineTo(64, y);
+          }, 'rgba(57, 255, 20, 0.85)', 1.8, 3.8);
+          drawHudText(String(deg), -78, y + 4, '#39ff14', 11);
+          drawHudText(String(deg), 78, y + 4, '#39ff14', 11);
+        }
 
-        ctx.strokeStyle = '#39ff14';
-        ctx.lineWidth = 2.6;
-        drawReticlePath();
-        ctx.stroke();
+        strokeSolid(() => {
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.moveTo(-r * 2.1, 0); ctx.lineTo(-r * 0.62, 0);
+          ctx.moveTo(r * 0.62, 0); ctx.lineTo(r * 2.1, 0);
+          ctx.moveTo(0, -r * 2.1); ctx.lineTo(0, -r * 0.62);
+        }, '#39ff14', 2.8, 5.5);
         ctx.restore();
 
         // Target diamond + Nuclear Option-style gun prediction line + flashing FOX 1
         const tx = target.x * w, ty = target.y * h;
-        const box = target.locked ? 54 : 42;
-        const flashOn = Math.floor(now / 180) % 2 === 0;
+        const box = target.locked ? 58 : 45;
+        const flashOn = Math.floor(now / 170) % 2 === 0;
 
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.82)';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
-        ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
-        ctx.closePath(); ctx.stroke();
+        strokeSolid(() => {
+          ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
+          ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
+          ctx.closePath();
+        }, diamondColor, target.locked ? 3.2 : 2.4, 6);
 
-        ctx.strokeStyle = diamondColor;
-        ctx.lineWidth = target.locked ? 3 : 2.2;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
-        ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
-        ctx.closePath(); ctx.stroke();
-
-        // Predictive gun lead line + pipper
-        const leadX = clamp(tx + target.vx * w * 0.42 + (cx - tx) * 0.14, 24, w - 24);
-        const leadY = clamp(ty + target.vy * h * 0.42 + (cy - ty) * 0.14, 60, h - 140);
+        // Gun lead prediction line + pipper
+        const leadX = clamp(tx + target.vx * w * 0.45 + (cx - tx) * 0.14, 24, w - 24);
+        const leadY = clamp(ty + target.vy * h * 0.45 + (cy - ty) * 0.14, 64, h - 150);
         ctx.save();
-        ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = weaponMode === 'GUN' ? '#ffb000' : diamondColor;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY); ctx.stroke();
+        ctx.setLineDash([7, 5]);
+        strokeSolid(() => {
+          ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY);
+        }, weaponMode === 'GUN' ? '#ffb000' : diamondColor, 2.4, 4.5);
         ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(leadX, leadY, 9, 0, Math.PI * 2); ctx.stroke();
+        strokeSolid(() => {
+          ctx.arc(leadX, leadY, 10, 0, Math.PI * 2);
+        }, weaponMode === 'GUN' ? '#ffb000' : diamondColor, 2.4, 4.5);
         ctx.restore();
 
-        drawHudText('BANDIT', tx, ty - box - 9, diamondColor, 13);
+        drawHudText('BANDIT', tx, ty - box - 10, diamondColor, 14);
         if (target.locked) {
           const cue = weaponMode === 'FOX1'
             ? (flashOn ? `FOX 1 · ${target.acq}%` : `LOCK · ${target.acq}%`)
             : `GUN LEAD · ${target.acq}%`;
-          drawHudText(cue, tx, ty + box + 20, diamondColor, 13);
+          drawHudText(cue, tx, ty + box + 22, diamondColor, 14);
         }
 
         frames++;
