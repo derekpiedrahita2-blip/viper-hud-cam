@@ -1,74 +1,370 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VIPER HUD PROBE</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>VIPER HUD CAM</title>
   <style>
-    body { margin: 0; background: #000; color: #39ff14; font-family: monospace; padding: 16px; }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    button, label { background: #111; color: #39ff14; border: 1px solid #39ff14; padding: 12px 14px; font: inherit; }
-    video, canvas { width: 100%; max-height: 60vh; background: #080808; display: block; margin-top: 10px; }
-    pre { background: #090909; border: 1px solid #224422; padding: 10px; white-space: pre-wrap; }
+    :root {
+      --bg: #000;
+      --hud: #39ff14;
+      --hud-dim: rgba(57, 255, 20, 0.45);
+      --hud-soft: rgba(57, 255, 20, 0.16);
+      --amber: #ffb000;
+      --panel: rgba(0, 0, 0, 0.72);
+      --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--hud); font-family: var(--font);
+      user-select: none; touch-action: manipulation;
+    }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    video, input[type="file"] { display: none; }
+
+    .topbar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      pointer-events: none; z-index: 5;
+      font-size: 12px; letter-spacing: 0.06em;
+    }
+    .pill {
+      background: var(--panel); border: 1px solid var(--hud-dim);
+      padding: 5px 9px; white-space: nowrap;
+    }
+    .pill.warn { color: var(--amber); border-color: rgba(255,176,0,0.6); }
+
+    .controls {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      z-index: 5;
+    }
+    button, label.btn {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 8px 6px;
+      background: var(--panel); color: var(--hud);
+      border: 1px solid var(--hud); font: 600 12px/1 var(--font);
+      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+    }
+    button:active, label.btn:active { background: var(--hud-soft); }
+    button.amber { color: var(--amber); border-color: var(--amber); }
+    button.dim { border-color: var(--hud-dim); }
   </style>
 </head>
 <body>
-  <div class="row">
-    <button id="streamBtn" type="button">TEST STREAM</button>
-    <label for="snapInput">SNAP HUD</label>
-    <input id="snapInput" type="file" accept="image/*" capture="environment" hidden />
+  <canvas id="hud"></canvas>
+  <video id="cam" autoplay playsinline muted></video>
+  <input id="snapInput" type="file" accept="image/*" capture="environment" />
+
+  <div class="topbar">
+    <div class="pill" id="statusPill">STANDBY · 60 FPS</div>
+    <div class="pill" id="hdgPill">HDG 000°</div>
   </div>
-  <pre id="log">READY</pre>
-  <video id="vid" autoplay playsinline muted></video>
-  <canvas id="out" hidden></canvas>
+
+  <div class="controls">
+    <button id="armBtn" type="button">ARM CAM</button>
+    <label class="btn amber" for="snapInput">SNAP HUD</label>
+    <button id="saveBtn" type="button">SAVE PNG</button>
+    <button id="swapBtn" type="button" class="dim">REAR/FRONT</button>
+    <button id="calBtn" type="button" class="dim">CAL ZERO</button>
+    <button id="modeBtn" type="button" class="dim">DEMO GRID</button>
+  </div>
 
   <script>
-    const logEl = document.getElementById('log');
-    const vid = document.getElementById('vid');
-    const out = document.getElementById('out');
-    const log = (msg) => { logEl.textContent += '\n' + msg; };
+    (() => {
+      const canvas = document.getElementById('hud');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const video = document.getElementById('cam');
+      const statusPill = document.getElementById('statusPill');
+      const hdgPill = document.getElementById('hdgPill');
+      const armBtn = document.getElementById('armBtn');
+      const swapBtn = document.getElementById('swapBtn');
+      const calBtn = document.getElementById('calBtn');
+      const modeBtn = document.getElementById('modeBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const snapInput = document.getElementById('snapInput');
 
-    document.getElementById('streamBtn').addEventListener('click', async () => {
-      logEl.textContent = '1. checking mediaDevices...';
-      if (!navigator.mediaDevices?.getUserMedia) return log('ERR: no getUserMedia');
-
-      const timer = setTimeout(() => log('TIMEOUT: getUserMedia never resolved in 7s'), 7000);
-      try {
-        log('2. calling getUserMedia({ video: true })...');
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        clearTimeout(timer);
-        log('3. got stream tracks: ' + stream.getVideoTracks().length);
-        vid.srcObject = stream;
-        await vid.play().catch((e) => log('play warn: ' + e.message));
-        log('4. LIVE');
-      } catch (err) {
-        clearTimeout(timer);
-        log('ERR: ' + (err.name || '') + ' ' + (err.message || err));
+      // Kill any stale service worker from older deploys
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => regs.forEach(r => r.unregister()))
+          .catch(() => {});
       }
-    });
 
-    document.getElementById('snapInput').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const img = new Image();
-      img.onload = () => {
-        out.hidden = false;
-        vid.hidden = true;
-        out.width = img.naturalWidth;
-        out.height = img.naturalHeight;
-        const ctx = out.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        const cx = out.width / 2, cy = out.height / 2, r = Math.min(cx, cy) * 0.18;
+      let w = innerWidth, h = innerHeight, dpr = 1;
+      let stream = null;
+      let facing = 'environment';
+      let snapImg = null;
+      let mode = 'GRID'; // 'GRID' | 'LIVE' | 'SNAP'
+      let status = 'STANDBY';
+      let isWarn = false;
+
+      // Orientation / calibration
+      let rawAlpha = 0, rawBeta = 0, rawGamma = 0;
+      let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
+      let hasGyro = false;
+
+      // FPS counter
+      let frames = 0, fps = 0, lastFpsTime = performance.now();
+
+      function setStatus(text, warn = false) {
+        status = text;
+        isWarn = warn;
+        statusPill.className = warn ? 'pill warn' : 'pill';
+        statusPill.textContent = `${status} · ${fps} FPS`;
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = innerWidth;
+        h = innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      addEventListener('resize', resize, { passive: true });
+      resize();
+
+      // Orientation listener
+      function onOrient(e) {
+        if (e.alpha == null && e.beta == null && e.gamma == null) return;
+        hasGyro = true;
+        rawAlpha = e.alpha || 0;
+        rawBeta = e.beta || 0;
+        rawGamma = e.gamma || 0;
+      }
+      addEventListener('deviceorientation', onOrient, { passive: true });
+
+      async function requestGyroIfNeeded() {
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
+        }
+      }
+
+      function stopStream() {
+        if (stream) {
+          stream.getTracks().forEach(t => t.stop());
+          stream = null;
+        }
+        video.srcObject = null;
+      }
+
+      async function armCamera() {
+        await requestGyroIfNeeded();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setStatus('NO CAM API · USE SNAP', true);
+          return;
+        }
+        stopStream();
+        setStatus('ARMING (6s)...', true);
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          setStatus('CAM TIMEOUT · USE SNAP', true);
+        }, 6000);
+
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing } },
+            audio: false
+          });
+          clearTimeout(timer);
+          if (settled) {
+            s.getTracks().forEach(t => t.stop());
+            return;
+          }
+          settled = true;
+          stream = s;
+          snapImg = null;
+          video.srcObject = s;
+          await video.play().catch(() => {});
+          mode = 'LIVE';
+          armBtn.textContent = 'DISARM';
+          setStatus(`LIVE (${facing === 'environment' ? 'REAR' : 'FRONT'})`);
+        } catch (err) {
+          clearTimeout(timer);
+          if (settled) return;
+          settled = true;
+          setStatus(`ERR: ${err.name || 'CAM'} · USE SNAP`, true);
+        }
+      }
+
+      armBtn.addEventListener('click', () => {
+        if (mode === 'LIVE' && stream) {
+          stopStream();
+          mode = snapImg ? 'SNAP' : 'GRID';
+          armBtn.textContent = 'ARM CAM';
+          setStatus(snapImg ? 'SNAP HUD' : 'STANDBY');
+        } else {
+          armCamera();
+        }
+      });
+
+      swapBtn.addEventListener('click', () => {
+        facing = facing === 'environment' ? 'user' : 'environment';
+        swapBtn.textContent = facing === 'environment' ? 'REAR/FRONT' : 'FRONT/REAR';
+        if (mode === 'LIVE') armCamera();
+        else setStatus(`CAM SET: ${facing === 'environment' ? 'REAR' : 'FRONT'}`);
+      });
+
+      calBtn.addEventListener('click', () => {
+        requestGyroIfNeeded();
+        zeroAlpha = rawAlpha;
+        zeroBeta = rawBeta;
+        zeroGamma = rawGamma;
+        setStatus('CAL ZEROED');
+      });
+
+      modeBtn.addEventListener('click', () => {
+        if (mode === 'GRID') {
+          if (stream) mode = 'LIVE';
+          else if (snapImg) mode = 'SNAP';
+          setStatus(mode === 'GRID' ? 'DEMO GRID' : mode);
+        } else {
+          mode = 'GRID';
+          setStatus('DEMO GRID');
+        }
+      });
+
+      snapInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const img = new Image();
+        img.onload = () => {
+          stopStream();
+          armBtn.textContent = 'ARM CAM';
+          snapImg = img;
+          mode = 'SNAP';
+          setStatus('SNAP HUD');
+          URL.revokeObjectURL(img.src);
+        };
+        img.src = URL.createObjectURL(file);
+        snapInput.value = '';
+      });
+
+      saveBtn.addEventListener('click', () => {
+        try {
+          const a = document.createElement('a');
+          a.download = `viper-hud-${Date.now()}.png`;
+          a.href = canvas.toDataURL('image/png');
+          a.click();
+          setStatus('PNG SAVED');
+        } catch (err) {
+          setStatus('SAVE ERR', true);
+        }
+      });
+
+      function drawCover(source, sw, sh) {
+        const s = Math.max(w / sw, h / sh);
+        const dw = sw * s, dh = sh * s;
+        ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      }
+
+      function drawDemoGrid(t) {
+        ctx.fillStyle = '#030803';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(57,255,20,0.14)';
+        ctx.lineWidth = 1;
+        const step = 48;
+        const offset = (t * 0.015) % step;
+        ctx.beginPath();
+        for (let x = offset; x < w; x += step) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, h);
+        }
+        for (let y = offset; y < h; y += step) {
+          ctx.moveTo(0, y); ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawFrame(now) {
+        // 1. Background feed
+        if (mode === 'SNAP' && snapImg) {
+          drawCover(snapImg, snapImg.naturalWidth, snapImg.naturalHeight);
+        } else if (mode === 'LIVE' && video.readyState >= 2 && video.videoWidth) {
+          if (facing === 'user') {
+            ctx.save();
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+            drawCover(video, video.videoWidth, video.videoHeight);
+            ctx.restore();
+          } else {
+            drawCover(video, video.videoWidth, video.videoHeight);
+          }
+        } else {
+          drawDemoGrid(now);
+        }
+
+        // Subtle dark vignette for crisp HUD contrast
+        const cx = w / 2, cy = h / 2;
+        const pitch = hasGyro ? (rawBeta - zeroBeta) : Math.sin(now * 0.0005) * 4;
+        const roll = hasGyro ? (rawGamma - zeroGamma) : 0;
+        const hdg = ((rawAlpha - zeroAlpha) % 360 + 360) % 360;
+
+        // 2. Center Reticle + Artificial Horizon
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((roll * Math.PI) / 180);
+
+        const r = Math.min(w, h) * 0.16;
         ctx.strokeStyle = '#39ff14';
-        ctx.lineWidth = Math.max(4, out.width * 0.004);
-        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 1.6;
+
+        // Horizon pitch lines
+        const pxPerDeg = 4;
+        for (let deg = -20; deg <= 20; deg += 10) {
+          if (deg === 0) continue;
+          const y = (deg - pitch) * pxPerDeg;
+          if (Math.abs(y) > h * 0.28) continue;
+          const half = deg % 20 === 0 ? 44 : 26;
+          ctx.beginPath();
+          ctx.moveTo(-half, y); ctx.lineTo(-14, y);
+          ctx.moveTo(14, y); ctx.lineTo(half, y);
+          ctx.stroke();
+        }
+
+        // Reticle ring + crosshairs
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.45, 0); ctx.lineTo(-r * 0.35, 0);
+        ctx.moveTo(r * 0.35, 0); ctx.lineTo(r * 1.45, 0);
+        ctx.moveTo(0, -r * 1.45); ctx.lineTo(0, -r * 0.35);
+        ctx.moveTo(0, r * 0.35); ctx.lineTo(0, r * 1.45);
+        ctx.stroke();
+
         ctx.fillStyle = '#ffb000';
-        ctx.fillRect(cx - 8, cy - 8, 16, 16);
-        URL.revokeObjectURL(img.src);
-        log('SNAP HUD RENDERED');
-      };
-      img.src = URL.createObjectURL(file);
-    });
-  </script>
-</body>
-</html>
+        ctx.fillRect(-3, -3, 6, 6);
+        ctx.restore();
+
+        // 3. Corner Brackets
+        const pad = 18, len = 26;
+        ctx.strokeStyle = 'rgba(57,255,20,0.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pad, pad + len); ctx.lineTo(pad, pad); ctx.lineTo(pad + len, pad);
+        ctx.moveTo(w - pad - len, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + len);
+        ctx.moveTo(pad, h - pad - len - 96); ctx.lineTo(pad, h - pad - 96); ctx.lineTo(pad + len, h - pad - 96);
+        ctx.moveTo(w - pad - len, h - pad - 96); ctx.lineTo(w - pad, h - pad - 96); ctx.lineTo(w - pad, h - pad - len - 96);
+        ctx.stroke();
+
+        // 4. Mini Radar (top-right under pill)
+        const rx = w - 58, ry = 88, rr = 34;
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.strokeStyle = 'rgba(57,255,20,0.7)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, rr * 0.5, 0
