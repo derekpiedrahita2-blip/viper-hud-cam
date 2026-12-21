@@ -13,9 +13,9 @@
       --green-bright: #9eff6e;
       --green-lock: #c8ff24;
       --green-hot: #eaffdf;
-      --green-dim: rgba(57, 255, 20, 0.52);
-      --green-soft: rgba(57, 255, 20, 0.16);
-      --panel: rgba(0, 14, 5, 0.72);
+      --green-dim: rgba(57, 255, 20, 0.46);
+      --green-soft: rgba(57, 255, 20, 0.14);
+      --panel: rgba(0, 14, 5, 0.68);
       --font: ui-monospace, "Cascadia Mono", "Roboto Mono", "SF Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -30,60 +30,60 @@
     .hud-ui {
       position: fixed; inset: 0; z-index: 4; pointer-events: none;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+      padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
     }
     .top-bar {
-      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
-      font-size: 10px; letter-spacing: 0.06em;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+      font-size: 9px; letter-spacing: 0.05em;
     }
-    .status-col { display: flex; flex-direction: column; gap: 2px; text-shadow: 0 1px 0 #000; }
+    .status-col { display: flex; flex-direction: column; gap: 1px; text-shadow: 0 1px 0 #000; }
 
-    .bottom-dock { display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+    .bottom-dock { display: flex; flex-direction: column; gap: 5px; pointer-events: auto; }
     .telemetry-row {
       display: flex; justify-content: space-between; align-items: center; gap: 6px;
-      font-size: 10px; letter-spacing: 0.06em; pointer-events: none;
+      font-size: 9px; letter-spacing: 0.05em; pointer-events: none;
       text-shadow: 0 1px 0 #000;
     }
     .center-tag {
-      border: 1.5px solid var(--green); background: var(--panel);
-      padding: 4px 14px; font-weight: 700; font-size: 11px; letter-spacing: 0.12em;
+      border: 1px solid var(--green); background: var(--panel);
+      padding: 3px 10px; font-weight: 700; font-size: 9.5px; letter-spacing: 0.1em;
     }
     .center-tag.lock { color: var(--green-lock); border-color: var(--green-lock); }
     .center-tag.hot { color: var(--green-hot); border-color: var(--green-hot); }
 
-    .action-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .action-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
     button, label.btn {
       display: flex; align-items: center; justify-content: center;
-      min-height: 32px; padding: 4px;
+      min-height: 28px; padding: 3px;
       background: var(--panel); color: var(--green);
-      border: 1px solid var(--green-dim); font: 700 9.5px/1 var(--font);
-      letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer;
+      border: 1px solid var(--green-dim); font: 700 8.5px/1 var(--font);
+      letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer;
     }
     button.active, label.btn.active { border-color: var(--green-bright); background: var(--green-soft); color: var(--green-bright); }
     button.lock { color: var(--green-lock); border-color: var(--green-lock); }
     button.hot { color: var(--green-hot); border-color: var(--green-hot); }
 
     .deck-row {
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-      padding-bottom: 2px;
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+      padding-bottom: 1px;
     }
     .round-btn {
-      width: 54px; height: 54px; border-radius: 50%;
-      border: 1.6px solid var(--green-dim); background: var(--panel);
-      color: var(--green); font: 700 9.5px/1.1 var(--font);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1.4px solid var(--green-dim); background: var(--panel);
+      color: var(--green); font: 700 8.5px/1.05 var(--font);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
       cursor: pointer;
     }
-    .round-btn.left { justify-self: start; margin-left: 8px; }
-    .round-btn.right { justify-self: end; margin-right: 8px; }
+    .round-btn.left { justify-self: start; margin-left: 6px; }
+    .round-btn.right { justify-self: end; margin-right: 6px; }
     .shutter {
-      width: 66px; height: 66px; border-radius: 50%;
-      border: 3px solid var(--green); background: rgba(0, 18, 5, 0.52);
+      width: 54px; height: 54px; border-radius: 50%;
+      border: 2.5px solid var(--green); background: rgba(0, 18, 5, 0.52);
       position: relative; cursor: pointer;
     }
     .shutter::after {
-      content: ""; position: absolute; inset: 7px; border-radius: 50%;
-      border: 1.5px solid var(--green-mid);
+      content: ""; position: absolute; inset: 6px; border-radius: 50%;
+      border: 1.2px solid var(--green-mid);
     }
     .shutter.lock { border-color: var(--green-lock); }
     .shutter.lock::after { border-color: var(--green-lock); }
@@ -153,7 +153,6 @@
 
       const PAL = {
         deep: '#0f4d1e',
-        olive: '#17752a',
         mid: '#23c43a',
         crt: '#39ff14',
         bright: '#9eff6e',
@@ -162,7 +161,9 @@
         idleBg: '#000',
       };
 
-      const ALT_STEPS = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+      // Full -110 to 100 ladder steps (every 5 units)
+      const LADDER_STEPS = [];
+      for (let v = -110; v <= 100; v += 5) LADDER_STEPS.push(v);
 
       const canvas = document.getElementById('hud');
       const ctx = canvas.getContext('2d', { alpha: false });
@@ -189,23 +190,27 @@
         shutter: document.getElementById('shutterBtn'),
       };
 
+      function setText(el, val) {
+        if (el._t !== val) { el._t = val; el.textContent = val; }
+      }
+
       let w = innerWidth, h = innerHeight, dpr = 1;
       let stream = null, devices = [], lensIdx = -1, lensLabel = 'REAR';
       let snapImg = null, viewMode = 'STANDBY';
-      let weaponMode = 'GUN'; // 'GUN' | 'FOX1'
+      let weaponMode = 'GUN';
 
       let rawAlpha = 82, rawBeta = 0, rawGamma = 0;
       let zeroAlpha = 0, zeroBeta = 0, zeroGamma = 0;
       let hasGyro = false;
 
-      // Spring-damper physics state (smooth, fluid, no snap)
+      // Fast, responsive aircraft spring-damper state
       const phys = {
         pitch: 0, pitchVel: 0,
         roll: 0, rollVel: 0,
         hdg: 82, hdgVel: 0,
       };
 
-      // Stationary target pin: never drifts on its own
+      // Stationary target pin
       const target = {
         x: 0.5,
         y: 0.5,
@@ -217,7 +222,7 @@
       };
 
       let audioCtx = null;
-      function beep(freq, dur = 0.06) {
+      function beep(freq, dur = 0.05) {
         try {
           audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
           if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -225,7 +230,7 @@
           const gain = audioCtx.createGain();
           osc.type = 'square';
           osc.frequency.value = freq;
-          gain.gain.value = 0.02;
+          gain.gain.value = 0.018;
           osc.connect(gain).connect(audioCtx.destination);
           osc.start();
           osc.stop(audioCtx.currentTime + dur);
@@ -233,7 +238,7 @@
       }
 
       function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 1.15);
+        dpr = Math.min(window.devicePixelRatio || 1, 1.0);
         w = Math.max(1, innerWidth);
         h = Math.max(1, innerHeight);
         canvas.width = Math.floor(w * dpr);
@@ -247,10 +252,10 @@
       function deadband(v, dz) { return Math.abs(v) < dz ? 0 : v - Math.sign(v) * dz; }
 
       function stepSpring(pos, vel, goal, omega, zeta, dt) {
-        const force = (goal - pos) * omega * omega;
-        const nextVel = (vel + force * dt) * Math.exp(-2 * zeta * omega * dt);
-        const nextPos = pos + nextVel * dt;
-        return [nextPos, nextVel];
+        const k = omega * omega;
+        const c = 2 * zeta * omega;
+        const nextVel = vel + (k * (goal - pos) - c * vel) * dt;
+        return [pos + nextVel * dt, nextVel];
       }
 
       addEventListener('deviceorientation', (e) => {
@@ -259,7 +264,7 @@
         rawAlpha = e.alpha || 0;
         rawBeta = e.beta || 0;
         rawGamma = e.gamma || 0;
-        ui.sensor.textContent = 'GYRO ON';
+        setText(ui.sensor, 'GYRO ON');
       }, { passive: true });
 
       function stopStream() {
@@ -276,45 +281,26 @@
       }
 
       async function openStreamWithFallback(specificId) {
-        const videoPrefs = {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-          frameRate: { ideal: 60 },
-        };
+        const prefs = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } };
         if (specificId) {
-          return navigator.mediaDevices.getUserMedia({
-            video: { deviceId: { exact: specificId }, ...videoPrefs },
-            audio: false,
-          });
+          return navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: specificId }, ...prefs }, audio: false });
         }
         try {
-          return await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { exact: 'environment' }, ...videoPrefs },
-            audio: false,
-          });
+          return await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' }, ...prefs }, audio: false });
         } catch (_) {
-          return navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' }, ...videoPrefs },
-            audio: false,
-          });
+          return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, ...prefs }, audio: false });
         }
       }
 
       async function armCamera(specificId = null) {
-        if (!navigator.mediaDevices?.getUserMedia) {
-          ui.cam.textContent = 'NO CAM API';
-          return;
-        }
+        if (!navigator.mediaDevices?.getUserMedia) { setText(ui.cam, 'NO CAM API'); return; }
         stopStream();
-        ui.cam.textContent = 'ARMING...';
+        setText(ui.cam, 'ARMING...');
         let settled = false;
         const timeout = setTimeout(() => {
           if (settled) return;
-          settled = true;
-          stopStream();
-          ui.cam.textContent = 'HAL HANG';
+          settled = true; stopStream(); setText(ui.cam, 'HAL HANG');
         }, 6500);
-
         try {
           const s = await openStreamWithFallback(specificId);
           clearTimeout(timeout);
@@ -330,26 +316,23 @@
           const idx = devices.findIndex(d => d.deviceId === settings.deviceId);
           if (idx >= 0) lensIdx = idx;
           viewMode = 'LIVE';
-          ui.mode.textContent = 'LIVE';
-          ui.cam.textContent = settings.frameRate ? `${Math.round(settings.frameRate)}HZ HD` : 'CAM READY';
-          ui.lensLabel.textContent = lensLabel;
-          ui.lensText.textContent = lensLabel;
+          setText(ui.mode, 'LIVE');
+          setText(ui.cam, settings.frameRate ? `${Math.round(settings.frameRate)}HZ HD` : 'CAM READY');
+          setText(ui.lensLabel, lensLabel);
+          setText(ui.lensText, lensLabel);
           ui.live.classList.add('active');
         } catch (err) {
           clearTimeout(timeout);
           if (settled) return;
           settled = true;
-          ui.cam.textContent = err.name || 'CAM ERR';
+          setText(ui.cam, err.name || 'CAM ERR');
         }
       }
 
       let autoArmed = false;
-      function tryAutoArm() {
-        if (autoArmed || stream) return;
-        autoArmed = true;
-        armCamera(null);
-      }
-      addEventListener('load', () => setTimeout(tryAutoArm, 200), { once: true });
+      addEventListener('load', () => setTimeout(() => {
+        if (!autoArmed && !stream) { autoArmed = true; armCamera(null); }
+      }, 200), { once: true });
 
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -358,33 +341,33 @@
         target.locked = true;
         target.acq = Math.max(target.acq, 65);
         syncLockUI();
-        beep(weaponMode === 'FOX1' ? 1040 : 760, 0.06);
+        beep(weaponMode === 'FOX1' ? 1040 : 760, 0.05);
       });
 
       function syncLockUI() {
         const hot = target.locked && weaponMode === 'FOX1';
         ui.lock.classList.toggle('lock', target.locked && !hot);
         ui.lock.classList.toggle('hot', hot);
-        ui.lock.textContent = !target.locked ? 'LOCK TGT' : (weaponMode === 'FOX1' ? 'FOX 1 LOCK' : 'GUN LOCK');
-        ui.aa.textContent = weaponMode === 'FOX1' ? 'A/A · FOX1' : 'A/A · GUN';
-        ui.armed.textContent = !target.locked ? 'HUD ARMED' : (weaponMode === 'FOX1' ? 'FOX 1 · SHOOT' : 'GUN · LEAD');
+        setText(ui.lock, !target.locked ? 'LOCK TGT' : (weaponMode === 'FOX1' ? 'FOX 1 LOCK' : 'GUN LOCK'));
+        setText(ui.aa, weaponMode === 'FOX1' ? 'A/A · FOX1' : 'A/A · GUN');
+        setText(ui.armed, !target.locked ? 'HUD ARMED' : (weaponMode === 'FOX1' ? 'FOX 1 · SHOOT' : 'GUN · LEAD'));
         ui.armed.classList.toggle('lock', target.locked && !hot);
         ui.armed.classList.toggle('hot', hot);
         ui.shutter.classList.toggle('lock', target.locked && !hot);
         ui.shutter.classList.toggle('hot', hot);
-        ui.scan.textContent = target.locked ? 'LOCKED' : 'PIN LOCK';
+        setText(ui.scan, target.locked ? 'LOCKED' : 'PIN LOCK');
       }
 
       ui.wpn.addEventListener('click', () => {
         weaponMode = weaponMode === 'GUN' ? 'FOX1' : 'GUN';
-        ui.wpn.textContent = weaponMode === 'GUN' ? 'WPN: GUN' : 'WPN: FOX 1';
+        setText(ui.wpn, weaponMode === 'GUN' ? 'WPN: GUN' : 'WPN: FOX 1');
         syncLockUI();
       });
 
       ui.lock.addEventListener('click', () => {
         target.locked = !target.locked;
         syncLockUI();
-        beep(target.locked ? 920 : 500, 0.06);
+        beep(target.locked ? 920 : 500, 0.05);
       });
 
       ui.shutter.addEventListener('click', () => {
@@ -397,7 +380,7 @@
         if (viewMode === 'LIVE') {
           stopStream();
           viewMode = snapImg ? 'SNAP' : 'STANDBY';
-          ui.mode.textContent = viewMode; ui.cam.textContent = 'CAM OFF';
+          setText(ui.mode, viewMode); setText(ui.cam, 'CAM OFF');
           ui.live.classList.remove('active');
         } else {
           const id = lensIdx >= 0 && devices[lensIdx] ? devices[lensIdx].deviceId : null;
@@ -409,15 +392,13 @@
         await refreshDevices();
         if (!devices.length) {
           lensLabel = lensLabel === 'REAR' ? 'FRONT' : 'REAR';
-          ui.lensLabel.textContent = lensLabel;
-          ui.lensText.textContent = lensLabel;
+          setText(ui.lensLabel, lensLabel); setText(ui.lensText, lensLabel);
           return armCamera(null);
         }
         lensIdx = (lensIdx + 1) % devices.length;
         const dev = devices[lensIdx];
         lensLabel = /front|user|face/i.test(dev.label) ? 'FRONT' : 'REAR';
-        ui.lensLabel.textContent = lensLabel;
-        ui.lensText.textContent = lensLabel;
+        setText(ui.lensLabel, lensLabel); setText(ui.lensText, lensLabel);
         armCamera(dev.deviceId);
       });
 
@@ -426,8 +407,8 @@
           try { await DeviceOrientationEvent.requestPermission(); } catch (_) {}
         }
         zeroAlpha = rawAlpha; zeroBeta = rawBeta; zeroGamma = rawGamma;
-        ui.sensor.textContent = 'GYRO ZERO';
-        beep(720, 0.05);
+        setText(ui.sensor, 'GYRO ZERO');
+        beep(720, 0.04);
       });
 
       snapInput.addEventListener('change', (e) => {
@@ -436,7 +417,7 @@
         const img = new Image();
         img.onload = () => {
           stopStream(); snapImg = img; viewMode = 'SNAP';
-          ui.mode.textContent = 'SNAP'; ui.cam.textContent = 'SNAP HUD';
+          setText(ui.mode, 'SNAP'); setText(ui.cam, 'SNAP HUD');
           ui.live.classList.remove('active'); URL.revokeObjectURL(img.src);
         };
         img.src = URL.createObjectURL(file);
@@ -445,27 +426,28 @@
 
       ui.save.addEventListener('click', () => {
         const a = document.createElement('a');
-        a.download = `nuclear-hud-hd60-${Date.now()}.png`;
+        a.download = `nuclear-hud-${Date.now()}.png`;
         a.href = canvas.toDataURL('image/png');
         a.click();
-        ui.cam.textContent = 'SAVED PNG';
+        setText(ui.cam, 'SAVED PNG');
       });
 
       function stepPhysics(dt) {
-        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.4), -36, 36);
-        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 2.4), -40, 40);
+        // Full -110 to 100 aircraft pitch range (no -15..15 cap)
+        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.0), -110, 100);
+        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 1.8), -90, 90);
         const goalHdg = (((hasGyro ? rawAlpha : 82) - zeroAlpha) % 360 + 360) % 360;
 
-        [phys.pitch, phys.pitchVel] = stepSpring(phys.pitch, phys.pitchVel, goalPitch, 9.5, 0.88, dt);
-        [phys.roll, phys.rollVel] = stepSpring(phys.roll, phys.rollVel, goalRoll, 8.2, 0.92, dt);
+        [phys.pitch, phys.pitchVel] = stepSpring(phys.pitch, phys.pitchVel, goalPitch, 13.5, 0.92, dt);
+        [phys.roll, phys.rollVel] = stepSpring(phys.roll, phys.rollVel, goalRoll, 11.5, 0.94, dt);
 
         const hdgDelta = ((goalHdg - phys.hdg + 540) % 360) - 180;
-        [phys.hdg, phys.hdgVel] = stepSpring(0, phys.hdgVel, hdgDelta, 9.0, 0.9, dt);
+        [phys.hdg, phys.hdgVel] = stepSpring(0, phys.hdgVel, hdgDelta, 12.5, 0.92, dt);
         phys.hdg = (phys.hdg + goalHdg - hdgDelta + 360) % 360;
 
         target.acq = target.locked
-          ? Math.min(100, target.acq + 95 * dt)
-          : Math.max(0, target.acq - 55 * dt);
+          ? Math.min(100, target.acq + 105 * dt)
+          : Math.max(0, target.acq - 60 * dt);
       }
 
       function drawCover(source, sw, sh) {
@@ -474,20 +456,17 @@
         ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
       }
 
-      function hudText(text, x, y, color, size = 12, align = 'center') {
+      function hudText(text, x, y, color, size = 9.5, align = 'center') {
         ctx.font = `700 ${size}px monospace`;
         ctx.textAlign = align;
-        ctx.strokeStyle = 'rgba(0, 10, 3, 0.92)';
-        ctx.lineWidth = 3.2;
-        ctx.strokeText(text, x, y);
         ctx.fillStyle = color;
         ctx.fillText(text, x, y);
       }
 
-      let frames = 0, fps = 60, lastFps = performance.now(), lastNow = performance.now();
+      let frames = 0, lastFps = performance.now(), lastNow = performance.now();
 
       function drawFrame(now) {
-        const dt = Math.min((now - lastNow) / 1000, 0.04);
+        const dt = Math.min((now - lastNow) / 1000, 0.033);
         lastNow = now;
         stepPhysics(dt);
 
@@ -502,7 +481,7 @@
           } else {
             drawCover(video, video.videoWidth, video.videoHeight);
           }
-          ctx.fillStyle = 'rgba(0, 16, 5, 0.16)';
+          ctx.fillStyle = 'rgba(0, 14, 4, 0.12)';
           ctx.fillRect(0, 0, w, h);
         } else {
           ctx.fillStyle = PAL.idleBg;
@@ -511,124 +490,114 @@
 
         const cx = w * 0.5, cy = h * 0.5;
         const hdg = Math.round(phys.hdg);
+        const pitchVal = Math.round(phys.pitch);
 
-        // Aiming up (negative pitch) -> higher altitude, lower speed; aiming down -> lower altitude, higher speed
-        const altScale = clamp(1 - phys.pitch * 0.045, 0.35, 3.28);
-        const altM = Math.max(0, Math.round(target.baseAltM * altScale));
-        const spdKmh = Math.max(120, Math.round(target.baseSpeedKmh + phys.pitch * 11));
-        const gLoad = (1 + Math.abs(phys.roll) * 0.02 + Math.abs(phys.pitchVel) * 0.015).toFixed(1);
-        const aoa = (44.6 + phys.pitch * 0.6).toFixed(1);
-        const vsMs = (-phys.pitchVel * 1.4 - 3.1).toFixed(1);
+        // Altitude climbs when aiming up (-pitch), speed climbs when aiming down (+pitch)
+        const altM = clamp(Math.round(target.baseAltM - phys.pitch * 680), 0, 100000);
+        const spdKmh = clamp(Math.round(target.baseSpeedKmh + phys.pitch * 7), 80, 1450);
+        const gLoad = (1 + Math.abs(phys.roll) * 0.018 + Math.abs(phys.pitchVel) * 0.01).toFixed(1);
+        const aoa = (44.6 + phys.pitch * 0.45).toFixed(1);
+        const vsMs = (-phys.pitchVel * 1.1 - 3.1).toFixed(1);
 
-        // Top-right Nuclear Option flares / 27mm autocannon / capacitor block (green)
-        const boxW = Math.min(208, w * 0.48), boxX = w - boxW - 10, boxY = 34;
-        ctx.fillStyle = 'rgba(0, 22, 6, 0.65)';
-        ctx.fillRect(boxX, boxY, boxW, 56);
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.6;
-        ctx.strokeRect(boxX, boxY, boxW, 56);
-        hudText('72', boxX + 8, boxY + 13, PAL.crt, 10, 'left');
-        hudText('540', boxX + boxW - 8, boxY + 13, PAL.bright, 10, 'right');
-        for (let r = 0; r < 4; r++) {
+        // Compact top-right Nuclear Option weapons block (green)
+        const boxW = Math.min(144, w * 0.36), boxX = w - boxW - 8, boxY = 26;
+        ctx.fillStyle = 'rgba(0, 18, 5, 0.56)';
+        ctx.fillRect(boxX, boxY, boxW, 38);
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.1;
+        ctx.strokeRect(boxX, boxY, boxW, 38);
+        hudText('72', boxX + 5, boxY + 10, PAL.crt, 8, 'left');
+        hudText('540', boxX + boxW - 5, boxY + 10, PAL.bright, 8, 'right');
+        for (let r = 0; r < 3; r++) {
           for (let c = 0; c < 4; c++) {
-            ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.2;
-            ctx.strokeRect(boxX + 26 + c * 11, boxY + 6 + r * 9, 8, 6);
+            ctx.strokeStyle = PAL.crt; ctx.lineWidth = 0.9;
+            ctx.strokeRect(boxX + 20 + c * 7.5, boxY + 5 + r * 6, 5.5, 4);
           }
         }
-        hudText('IR Flares', boxX + 8, boxY + 52, PAL.mid, 9, 'left');
-        hudText('27mm Autocannon', boxX + boxW - 8, boxY + 52, PAL.mid, 9, 'right');
-        hudText('CAPACITOR 500 kJ', boxX + boxW * 0.5, boxY + 69, PAL.bright, 9.5);
+        hudText('FLR', boxX + 5, boxY + 34, PAL.mid, 7.5, 'left');
+        hudText('27MM', boxX + boxW - 5, boxY + 34, PAL.mid, 7.5, 'right');
+        hudText('CAP 500kJ', boxX + boxW * 0.5, boxY + 48, PAL.bright, 7.5);
 
-        // Time / Local + Heading tape
-        const tapeY = cy - Math.min(180, h * 0.23);
-        hudText('Time', cx - 126, tapeY - 12, PAL.mid, 10, 'left');
-        hudText('10:04', cx - 126, tapeY + 1, PAL.crt, 10, 'left');
-        hudText('Local', cx + 126, tapeY - 12, PAL.mid, 10, 'right');
-        hudText('17:10', cx + 126, tapeY + 1, PAL.crt, 10, 'right');
-
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(cx - 96, tapeY + 4); ctx.lineTo(cx + 96, tapeY + 4); ctx.stroke();
-        for (let d = -36; d <= 36; d += 6) {
-          const x = cx + (d / 36) * 96;
-          const major = Math.abs(d) % 18 === 0;
-          ctx.beginPath(); ctx.moveTo(x, tapeY + 4); ctx.lineTo(x, tapeY + (major ? -8 : -3)); ctx.stroke();
-          if (major) {
+        // Compact Time / Local + heading tape
+        const tapeY = cy - Math.min(130, h * 0.19);
+        hudText('10:04', cx - 88, tapeY - 6, PAL.mid, 8, 'left');
+        hudText('17:10', cx + 88, tapeY - 6, PAL.mid, 8, 'right');
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(cx - 66, tapeY); ctx.lineTo(cx + 66, tapeY); ctx.stroke();
+        for (let d = -24; d <= 24; d += 6) {
+          const x = cx + (d / 24) * 66;
+          ctx.beginPath(); ctx.moveTo(x, tapeY); ctx.lineTo(x, tapeY - (d % 12 === 0 ? 7 : 3)); ctx.stroke();
+          if (d % 12 === 0) {
             const val = ((hdg + d) % 360 + 360) % 360;
-            hudText(String(val).padStart(3, '0'), x, tapeY - 12, PAL.bright, 9);
+            hudText(String(val).padStart(3, '0'), x, tapeY - 10, PAL.bright, 7.5);
           }
         }
-        ctx.fillStyle = PAL.crt;
-        ctx.beginPath(); ctx.moveTo(cx, tapeY + 6); ctx.lineTo(cx - 5, tapeY + 15); ctx.lineTo(cx + 5, tapeY + 15); ctx.closePath(); ctx.fill();
-        hudText(`${hdg}°`, cx, tapeY + 30, PAL.hot, 12);
+        hudText(`${hdg}°`, cx, tapeY + 18, PAL.hot, 9.5);
 
         // R[range] box
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.5;
-        ctx.strokeRect(cx + 68, tapeY + 36, 98, 22);
-        hudText(`R[${target.rangeM}m]`, cx + 117, tapeY + 51, PAL.bright, 11);
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.1;
+        ctx.strokeRect(cx + 46, tapeY + 22, 68, 15);
+        hudText(`R[${target.rangeM}m]`, cx + 80, tapeY + 33, PAL.bright, 8);
 
-        // Expanded 20..100 altitude-record ladder brackets (step 5)
-        const currentStep = clamp(Math.round((altM / 1000) / 5) * 5, 20, 100);
-        const stepSpan = Math.min(w, h) * 0.145;
-        for (const stepVal of ALT_STEPS) {
-          const diffSteps = (stepVal - currentStep) / 5;
-          if (Math.abs(diffSteps) > 3.2) continue;
-          const dist = stepSpan * (1 + diffSteps * 0.72);
-          const ang = -0.72 + diffSteps * 0.28;
+        // Aircraft-scale -110..100 ladder brackets (step 5)
+        const activeStep = clamp(Math.round(phys.pitch / 5) * 5, -110, 100);
+        const stepPx = Math.min(w, h) * 0.085;
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < LADDER_STEPS.length; i++) {
+          const val = LADDER_STEPS[i];
+          const diff = (val - activeStep) / 5;
+          if (Math.abs(diff) > 3.5) continue;
+          const dist = stepPx * (1.1 + diff * 0.52);
+          const ang = -0.68 + diff * 0.22;
+          ctx.strokeStyle = val >= 0 ? PAL.crt : PAL.mid;
           for (const side of [-1, 1]) {
             const bx = cx + side * Math.cos(ang) * dist;
             const by = cy + Math.sin(ang) * dist;
-            ctx.strokeStyle = stepVal >= 50 ? PAL.crt : PAL.mid;
-            ctx.lineWidth = 2.4;
             ctx.beginPath();
-            ctx.moveTo(bx - side * 26, by);
+            ctx.moveTo(bx - side * 14, by);
             ctx.lineTo(bx, by);
-            ctx.lineTo(bx, by + 26);
+            ctx.lineTo(bx, by + 14);
             ctx.stroke();
-            hudText(String(stepVal), bx + side * 22, by + 13, PAL.bright, 13, side < 0 ? 'right' : 'left');
+            hudText(String(val), bx + side * 12, by + 8, PAL.bright, 8.5, side < 0 ? 'right' : 'left');
           }
         }
 
-        // Center Nuclear Option reticle + left/right telemetry + throttle arc
-        ctx.strokeStyle = PAL.bright; ctx.lineWidth = 2;
+        // Small aircraft-scale center reticle + pitch readout
+        ctx.strokeStyle = PAL.bright; ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
-        ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
+        ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy);
+        ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7);
         ctx.stroke();
+        hudText(`P ${pitchVal}°`, cx, cy + 20, PAL.crt, 8);
 
-        const lx = cx - Math.min(138, w * 0.34);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(lx + 42, cy, 52, Math.PI * 0.72, Math.PI * 1.28); ctx.stroke();
-        hudText(`${spdKmh}km/h`, lx, cy - 18, PAL.bright, 12, 'left');
-        hudText(`α ${aoa}°`, lx, cy - 1, PAL.mid, 11, 'left');
-        hudText(`M 0.52`, lx, cy + 15, PAL.mid, 11, 'left');
-        hudText(`G ${gLoad}`, lx, cy + 31, PAL.crt, 11, 'left');
-        hudText(`[4.7]`, lx, cy + 47, PAL.deep, 10, 'left');
-        hudText(`FUEL 98%`, lx, cy + 65, PAL.crt, 10, 'left');
+        // Left & right compact telemetry arcs
+        const lx = cx - Math.min(96, w * 0.27);
+        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(lx + 26, cy, 32, Math.PI * 0.72, Math.PI * 1.28); ctx.stroke();
+        hudText(`${spdKmh}`, lx, cy - 10, PAL.bright, 9, 'left');
+        hudText(`α ${aoa}`, lx, cy + 2, PAL.mid, 8, 'left');
+        hudText(`G ${gLoad}`, lx, cy + 14, PAL.crt, 8, 'left');
 
-        const rx = cx + Math.min(138, w * 0.34);
-        ctx.strokeStyle = PAL.crt; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(rx - 42, cy, 58, -Math.PI * 0.28, Math.PI * 0.28); ctx.stroke();
-        hudText('AFTERBURNER 100%', rx - 22, cy - 46, PAL.bright, 10, 'left');
-        hudText(`${vsMs}m/s`, rx, cy - 14, PAL.mid, 11, 'right');
-        hudText(`${altM}m`, rx, cy + 4, PAL.hot, 12, 'right');
-        hudText(`R[${target.rangeM}m]`, rx, cy + 22, PAL.crt, 11, 'right');
-        hudText('THROTTLE', rx, cy + 66, PAL.crt, 10, 'right');
+        const rx = cx + Math.min(96, w * 0.27);
+        ctx.beginPath(); ctx.arc(rx - 26, cy, 35, -Math.PI * 0.28, Math.PI * 0.28); ctx.stroke();
+        hudText('AB 100%', rx - 14, cy - 28, PAL.bright, 7.5, 'left');
+        hudText(`${vsMs}m/s`, rx, cy - 8, PAL.mid, 8, 'right');
+        hudText(`${altM}m`, rx, cy + 5, PAL.hot, 9, 'right');
 
-        // Bottom-left radar/map scope (green)
-        const mapW = Math.min(136, w * 0.31), mapH = Math.min(126, h * 0.17);
-        const mapX = 10, mapY = h - mapH - 122;
-        ctx.fillStyle = 'rgba(0, 18, 5, 0.72)';
+        // Compact bottom-left radar/map scope
+        const mapW = Math.min(88, w * 0.22), mapH = Math.min(78, h * 0.11);
+        const mapX = 8, mapY = h - mapH - 96;
+        ctx.fillStyle = 'rgba(0, 16, 4, 0.62)';
         ctx.fillRect(mapX, mapY, mapW, mapH);
-        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.1;
         ctx.strokeRect(mapX, mapY, mapW, mapH);
         const coneAng = (phys.roll * Math.PI) / 180 - Math.PI * 0.5;
-        ctx.fillStyle = 'rgba(57, 255, 20, 0.16)';
+        ctx.fillStyle = 'rgba(57, 255, 20, 0.14)';
         ctx.beginPath();
-        ctx.moveTo(mapX + mapW * 0.5, mapY + mapH - 16);
-        ctx.arc(mapX + mapW * 0.5, mapY + mapH - 16, mapH * 0.85, coneAng - 0.38, coneAng + 0.38);
+        ctx.moveTo(mapX + mapW * 0.5, mapY + mapH - 10);
+        ctx.arc(mapX + mapW * 0.5, mapY + mapH - 10, mapH * 0.8, coneAng - 0.35, coneAng + 0.35);
         ctx.closePath(); ctx.fill();
-        hudText('Ef98', mapX + mapW - 8, mapY + mapH - 5, PAL.mid, 9, 'right');
 
-        // Stationary target diamond + gun lead line + flashing FOX 1
+        // Stationary target diamond + gun lead + flashing FOX 1
         const flashOn = Math.floor(now / 170) % 2 === 0;
         const diamondColor = !target.locked
           ? PAL.crt
@@ -636,9 +605,9 @@
         const leadColor = weaponMode === 'GUN' ? PAL.lock : PAL.bright;
 
         const tx = target.x * w, ty = target.y * h;
-        const box = target.locked ? 54 : 42;
+        const box = target.locked ? 30 : 24;
         ctx.strokeStyle = diamondColor;
-        ctx.lineWidth = target.locked ? 3 : 2.2;
+        ctx.lineWidth = target.locked ? 2.0 : 1.5;
         ctx.beginPath();
         ctx.moveTo(tx, ty - box); ctx.lineTo(tx + box, ty);
         ctx.lineTo(tx, ty + box); ctx.lineTo(tx - box, ty);
@@ -646,32 +615,32 @@
 
         const dirX = cx - tx, dirY = cy - ty;
         const dist = Math.hypot(dirX, dirY) || 1;
-        const leadLen = Math.min(68, dist * 0.35);
-        const leadX = clamp(tx + (dirX / dist) * leadLen, 24, w - 24);
-        const leadY = clamp(ty + (dirY / dist) * leadLen, 74, h - 196);
+        const leadLen = Math.min(40, dist * 0.35);
+        const leadX = clamp(tx + (dirX / dist) * leadLen, 16, w - 16);
+        const leadY = clamp(ty + (dirY / dist) * leadLen, 54, h - 130);
 
         ctx.save();
-        ctx.setLineDash([7, 5]);
-        ctx.strokeStyle = leadColor; ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = leadColor; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(leadX, leadY); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(leadX, leadY, 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(leadX, leadY, 5, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        hudText('BANDIT', tx, ty - box - 9, diamondColor, 13);
+        hudText('BANDIT', tx, ty - box - 5, diamondColor, 9);
         if (target.locked) {
           const cue = weaponMode === 'FOX1'
             ? (flashOn ? `FOX 1 · ${Math.round(target.acq)}%` : `LOCK · ${Math.round(target.acq)}%`)
-            : `GUN LEAD · ${Math.round(target.acq)}%`;
-          hudText(cue, tx, ty + box + 20, diamondColor, 13);
+            : `GUN · ${Math.round(target.acq)}%`;
+          hudText(cue, tx, ty + box + 13, diamondColor, 9);
         }
 
         frames++;
         if (now - lastFps >= 500) {
-          fps = Math.round((frames * 1000) / (now - lastFps));
+          const fps = Math.round((frames * 1000) / (now - lastFps));
           frames = 0; lastFps = now;
-          ui.fps.textContent = `${fps} FPS`;
-          ui.hz.textContent = target.locked ? 'PINNED' : 'STATIC';
+          setText(ui.fps, `${fps} FPS`);
+          setText(ui.hz, target.locked ? 'PINNED' : 'STATIC');
         }
       }
 
