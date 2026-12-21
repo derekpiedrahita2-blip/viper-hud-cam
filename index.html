@@ -435,16 +435,16 @@
       });
 
       function stepPhysics(dt) {
-        // Positive beta = pointing phone down; negative beta = pointing phone up
-        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.0), -65, 65);
-        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 1.6), -65, 65);
+        // Unlocked beyond +/-100 so the ladder and pitch can travel past both ends
+        const goalPitch = clamp(deadband(hasGyro ? (rawBeta - zeroBeta) : 0, 1.0), -180, 180);
+        const goalRoll = clamp(deadband(hasGyro ? (rawGamma - zeroGamma) : 0, 1.6), -180, 180);
         const goalHdg = (((hasGyro ? rawAlpha : 30) - zeroAlpha) % 360 + 360) % 360;
 
-        [phys.pitch, phys.pitchVel] = stepSpring(phys.pitch, phys.pitchVel, goalPitch, 14.0, 0.92, dt);
-        [phys.roll, phys.rollVel] = stepSpring(phys.roll, phys.rollVel, goalRoll, 12.5, 0.93, dt);
+        [phys.pitch, phys.pitchVel] = stepSpring(phys.pitch, phys.pitchVel, goalPitch, 14.5, 0.92, dt);
+        [phys.roll, phys.rollVel] = stepSpring(phys.roll, phys.rollVel, goalRoll, 13.0, 0.93, dt);
 
         const hdgDelta = ((goalHdg - phys.hdg + 540) % 360) - 180;
-        [phys.hdg, phys.hdgVel] = stepSpring(0, phys.hdgVel, hdgDelta, 13.0, 0.92, dt);
+        [phys.hdg, phys.hdgVel] = stepSpring(0, phys.hdgVel, hdgDelta, 13.5, 0.92, dt);
         phys.hdg = (phys.hdg + goalHdg - hdgDelta + 360) % 360;
 
         target.acq = target.locked
@@ -537,12 +537,12 @@
         ctx.stroke();
         ctx.restore();
 
-        // Rotating horizon & pitch ladder (-5 / +5 hooks)
+        // Rotating horizon & pitch ladder (-130 to +130, step 5, no line through labels)
+        const pitchPx = phys.pitch * 3.4;
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate((phys.roll * Math.PI) / 180);
 
-        const pitchPx = phys.pitch * 3.4;
         ctx.strokeStyle = PAL.crt; ctx.lineWidth = 2.0;
         ctx.beginPath(); ctx.moveTo(-260, pitchPx); ctx.lineTo(260, pitchPx); ctx.stroke();
         for (const d of [-20, -10, 0, 10, 20]) {
@@ -551,25 +551,38 @@
           if (d !== 0) hudText(String(((hdg + d) % 360 + 360) % 360), tx, pitchPx + 15, PAL.bright, 10);
         }
 
-        for (const rung of [-10, -5, 5, 10]) {
+        const baseRung = Math.round(phys.pitch / 5) * 5;
+        for (let offset = -130; offset <= 130; offset += 5) {
+          const rung = baseRung + offset;
+          if (rung === 0) continue;
           const ry = pitchPx - rung * 5.2;
-          ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.6;
+          if (Math.abs(ry) > h * 0.65) continue;
+          const isMajor = Math.abs(rung) % 10 === 0;
+          ctx.strokeStyle = isMajor ? PAL.crt : PAL.mid;
+          ctx.lineWidth = isMajor ? 1.8 : 1.2;
           ctx.beginPath();
-          ctx.moveTo(-96, ry); ctx.lineTo(-42, ry); ctx.lineTo(-42, ry + (rung > 0 ? 7 : -7));
-          ctx.moveTo(96, ry); ctx.lineTo(42, ry); ctx.lineTo(42, ry + (rung > 0 ? 7 : -7));
+          if (isMajor) {
+            ctx.moveTo(-102, ry); ctx.lineTo(-44, ry); ctx.lineTo(-44, ry + (rung > 0 ? 8 : -8));
+            ctx.moveTo(102, ry); ctx.lineTo(44, ry); ctx.lineTo(44, ry + (rung > 0 ? 8 : -8));
+          } else {
+            ctx.moveTo(-76, ry); ctx.lineTo(-50, ry);
+            ctx.moveTo(76, ry); ctx.lineTo(50, ry);
+          }
           ctx.stroke();
-          hudText(String(Math.abs(rung)), -106, ry + 4, PAL.bright, 10);
-          hudText(String(Math.abs(rung)), 106, ry + 4, PAL.bright, 10);
+          if (isMajor) {
+            hudText(String(rung), -120, ry + 4, PAL.bright, 10);
+            hudText(String(rung), 120, ry + 4, PAL.bright, 10);
+          }
         }
 
-        // Dashed FPV / glideslope reference line
+        // Dashed FPV / glideslope reference line moving with pitch
         ctx.save();
         ctx.setLineDash([7, 7]);
         ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(-130, 38); ctx.lineTo(130, 22); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-130, pitchPx + 38); ctx.lineTo(130, pitchPx + 22); ctx.stroke();
         ctx.restore();
 
-        // Classic PFD W-chevron aircraft symbol + FPV circle
+        // Fixed center aircraft W-chevron + FPV ring
         ctx.strokeStyle = PAL.bright; ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.moveTo(-48, 0); ctx.lineTo(-14, 0); ctx.lineTo(0, 11); ctx.lineTo(14, 0); ctx.lineTo(48, 0);
@@ -577,7 +590,7 @@
         ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
 
-        // Left airspeed tape (0-100) + boxed readout
+        // Left airspeed tape (moves with pitch inside clipped frame) + locked box readout
         const tapeTop = 78, tapeBot = h - 148, tapeH = Math.max(140, tapeBot - tapeTop);
         const leftX = 16;
         hudText(String(spdKts), leftX + 26, tapeTop - 10, PAL.bright, 18);
@@ -587,13 +600,18 @@
         ctx.moveTo(leftX + 46, tapeTop); ctx.lineTo(leftX, tapeTop); ctx.lineTo(leftX, tapeBot); ctx.lineTo(leftX + 46, tapeBot);
         ctx.stroke();
 
+        ctx.save();
+        ctx.beginPath(); ctx.rect(leftX, tapeTop, 48, tapeH); ctx.clip();
+        const spdShiftPx = phys.pitch * 3.4;
         for (let v = 0; v <= 100; v += 10) {
-          const y = tapeBot - (v / 100) * tapeH;
+          const y = tapeBot - (v / 100) * tapeH + spdShiftPx;
           ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.4;
           ctx.beginPath(); ctx.moveTo(leftX + 46, y); ctx.lineTo(leftX + (v % 20 === 0 ? 34 : 39), y); ctx.stroke();
           if (v % 20 === 0) hudText(String(v), leftX + 26, y + 4, PAL.bright, 10, 'right');
         }
-        ctx.fillStyle = 'rgba(0, 16, 5, 0.88)';
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(0, 16, 5, 0.9)';
         ctx.fillRect(leftX - 8, cy - 17, 56, 34);
         ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.8;
         ctx.strokeRect(leftX - 8, cy - 17, 56, 34);
@@ -604,7 +622,7 @@
         hudText(`HDG ${hdg}`, leftX + 6, tapeBot + 24, PAL.bright, 11, 'left');
         hudText(`CRS ${flight.crs}`, leftX + 6, tapeBot + 40, PAL.bright, 11, 'left');
 
-        // Right altitude tape (capped at 100) + boxed readout
+        // Right altitude tape (moves with pitch inside clipped frame, capped at 100) + locked box
         const rightX = w - 16;
         hudText(String(altVal), rightX - 26, tapeTop - 10, PAL.bright, 18);
 
@@ -613,13 +631,18 @@
         ctx.moveTo(rightX - 46, tapeTop); ctx.lineTo(rightX, tapeTop); ctx.lineTo(rightX, tapeBot); ctx.lineTo(rightX - 46, tapeBot);
         ctx.stroke();
 
+        ctx.save();
+        ctx.beginPath(); ctx.rect(rightX - 48, tapeTop, 48, tapeH); ctx.clip();
+        const altShiftPx = -phys.pitch * 3.4;
         for (let v = 0; v <= flight.altMax; v += 10) {
-          const y = tapeBot - (v / flight.altMax) * tapeH;
+          const y = tapeBot - (v / flight.altMax) * tapeH + altShiftPx;
           ctx.strokeStyle = PAL.mid; ctx.lineWidth = 1.4;
           ctx.beginPath(); ctx.moveTo(rightX - 46, y); ctx.lineTo(rightX - (v % 20 === 0 ? 34 : 39), y); ctx.stroke();
           if (v % 20 === 0) hudText(String(v), rightX - 10, y + 4, PAL.bright, 10, 'right');
         }
-        ctx.fillStyle = 'rgba(0, 16, 5, 0.88)';
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(0, 16, 5, 0.9)';
         ctx.fillRect(rightX - 48, cy - 17, 56, 34);
         ctx.strokeStyle = PAL.crt; ctx.lineWidth = 1.8;
         ctx.strokeRect(rightX - 48, cy - 17, 56, 34);
