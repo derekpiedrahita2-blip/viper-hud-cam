@@ -210,4 +210,190 @@
 
     const w = state.viewW;
     const h = state.viewH;
-    hudCtx.clearRect(0
+    hudCtx.clearRect(0, 0, w, h);
+
+    if (state.gyroActive) {
+      state.pitch += (state.rawPitch - state.pitchOffset - state.pitch) * 0.2;
+      state.roll += (state.rawRoll - state.rollOffset - state.roll) * 0.2;
+      state.heading = state.rawHeading;
+    }
+
+    state.radarAngle = (state.radarAngle + (dtMs / 1000) * Math.PI) % (Math.PI * 2);
+
+    hudCtx.save();
+    hudCtx.strokeStyle = COLOR_GREEN;
+    hudCtx.fillStyle = COLOR_GREEN;
+    hudCtx.lineWidth = 1.5;
+    hudCtx.font = '12px "Share Tech Mono", monospace';
+
+    hudCtx.fillText(
+      `FPS ${Math.round(state.fps)}  HDG ${String(Math.round(state.heading)).padStart(3, '0')}°`,
+      14,
+      h - 112
+    );
+    hudCtx.fillText(
+      `P ${state.pitch.toFixed(1)}°  R ${state.roll.toFixed(1)}°`,
+      14,
+      h - 94
+    );
+
+    hudCtx.translate(w * 0.5, h * 0.5);
+    hudCtx.rotate(state.roll * DEG);
+    const yOff = clamp(state.pitch * 2.0, -130, 130);
+    hudCtx.beginPath();
+    hudCtx.moveTo(-120, yOff);
+    hudCtx.lineTo(-32, yOff);
+    hudCtx.moveTo(32, yOff);
+    hudCtx.lineTo(120, yOff);
+    hudCtx.stroke();
+
+    hudCtx.beginPath();
+    hudCtx.arc(0, 0, 26, 0, Math.PI * 2);
+    hudCtx.stroke();
+    hudCtx.restore();
+
+    const r = 34;
+    const rx = w - r - 18;
+    const ry = r + 18;
+    hudCtx.save();
+    hudCtx.translate(rx, ry);
+    hudCtx.fillStyle = 'rgba(0, 14, 3, 0.58)';
+    hudCtx.beginPath();
+    hudCtx.arc(0, 0, r, 0, Math.PI * 2);
+    hudCtx.fill();
+    hudCtx.strokeStyle = COLOR_GREEN;
+    hudCtx.lineWidth = 1.25;
+    hudCtx.stroke();
+    hudCtx.beginPath();
+    hudCtx.moveTo(0, 0);
+    hudCtx.lineTo(Math.cos(state.radarAngle) * r, Math.sin(state.radarAngle) * r);
+    hudCtx.stroke();
+    hudCtx.restore();
+
+    const mirrored = state.facingMode === 'user';
+    hudCtx.strokeStyle = COLOR_AMBER;
+    hudCtx.lineWidth = 2;
+    for (const det of state.detections) {
+      const [bx, by, bw, bh] = det.bbox;
+      const nx = bx / (detectCanvas.width || 224);
+      const ny = by / (detectCanvas.height || 224);
+      const nw = bw / (detectCanvas.width || 224);
+      const nh = bh / (detectCanvas.height || 224);
+      const drawX = mirrored ? (1 - nx - nw) * w : nx * w;
+      hudCtx.strokeRect(drawX, ny * h, nw * w, nh * h);
+    }
+
+    runDetection(now);
+    requestAnimationFrame(drawHud);
+  }
+
+  function captureFrame() {
+    const out = document.createElement('canvas');
+    out.width = 1920;
+    out.height = 1080;
+    const octx = out.getContext('2d');
+
+    if (video.readyState >= 2) {
+      octx.drawImage(video, 0, 0, 1920, 1080);
+    }
+    octx.drawImage(hudCanvas, 0, 0, 1920, 1080);
+
+    if (shutterFlash) {
+      shutterFlash.classList.remove('firing');
+      void shutterFlash.offsetWidth;
+      shutterFlash.classList.add('firing');
+    }
+
+    out.toBlob((blob) => {
+      if (!blob) return;
+      if (state.captureUrl) URL.revokeObjectURL(state.captureUrl);
+      state.captureBlob = blob;
+      state.captureUrl = URL.createObjectURL(blob);
+      captureImg.src = state.captureUrl;
+      if (captureMeta) captureMeta.textContent = '1920 × 1080 PNG';
+      captureOverlay.hidden = false;
+
+      const file = new File([blob], 'viper-hud.png', { type: 'image/png' });
+      const canShare = typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ files: [file] }));
+      shareBtn.hidden = !canShare;
+      shareBtn.onclick = async () => {
+        try {
+          await navigator.share({ files: [file], title: 'VIPER HUD CAM' });
+          showToast('SHARED');
+        } catch (_) {}
+      };
+    }, 'image/png');
+  }
+
+  armBtn.addEventListener('click', async () => {
+    armBtn.disabled = true;
+    if (armStatus) {
+      armStatus.classList.remove('error');
+      armStatus.textContent = 'ARMING OPTICS...';
+    }
+
+    try {
+      await startCamera(state.facingMode);
+      await enableGyro().catch(() => {});
+      state.armed = true;
+      resize();
+      armOverlay.classList.add('disarmed');
+      armOverlay.hidden = true;
+      controlsBar.hidden = false;
+      state.lastFrameTs = performance.now();
+      requestAnimationFrame(drawHud);
+      initDetectorInBackground();
+      showToast('OPTICS ARMED');
+    } catch (err) {
+      armBtn.disabled = false;
+      if (armStatus) {
+        armStatus.classList.add('error');
+        armStatus.textContent = `CAM ERR: ${err && err.name ? err.name : 'FAILED'}`;
+      }
+    }
+  });
+
+  flipBtn.addEventListener('click', async () => {
+    if (state.switching) return;
+    state.switching = true;
+    const next = state.facingMode === 'environment' ? 'user' : 'environment';
+    try {
+      await startCamera(next);
+      showToast(next === 'user' ? 'FRONT OPTICS' : 'REAR OPTICS');
+    } catch (_) {
+      showToast('CAM SWITCH FAILED', true);
+    } finally {
+      state.switching = false;
+    }
+  });
+
+  calBtn.addEventListener('click', () => {
+    if (!state.gyroActive) {
+      showToast('NO GYRO SIGNAL', true);
+      return;
+    }
+    state.pitchOffset = state.rawPitch;
+    state.rollOffset = state.rawRoll;
+    state.pitch = 0;
+    state.roll = 0;
+    showToast('HORIZON ZEROED');
+  });
+
+  shutterBtn.addEventListener('click', captureFrame);
+
+  dismissCaptureBtn.addEventListener('click', () => {
+    captureOverlay.hidden = true;
+  });
+
+  saveBtn.addEventListener('click', () => {
+    if (!state.captureUrl) return;
+    const a = document.createElement('a');
+    a.href = state.captureUrl;
+    a.download = `viper-hud-${Date.now()}.png`;
+    a.click();
+    showToast('PNG SAVED');
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+})();
